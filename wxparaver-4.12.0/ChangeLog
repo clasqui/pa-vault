@@ -1,0 +1,6 @@
+
+20160620 + Added quick howto in README
+20160725 * Migration from https://svn.bsc.es/repos/ptools/paraver-package to
+           https://git.tools.bsc.es/r/paraver-package
+20160725 * Scripts adapted to git
+

@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PA Vault · Evidence workspace</title>
+<style nonce="__TOKEN__">
+:root{color-scheme:light;--paper:#f6f7f9;--surface:#fff;--ink:#24313b;--muted:#5e6a75;--line:#dce2e6;--accent:#176b66;--tint:#edf6f4;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--paper);font-size:14px}
+*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button,a,input,textarea,select{border-radius:5px}
+button{cursor:pointer;background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:7px 11px;min-height:34px}button:hover{background:#edf1f3}button:disabled{opacity:.5;cursor:wait}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}a{color:var(--accent)}
+input,textarea,select{background:var(--surface);color:var(--ink);border:1px solid #bac6cd;padding:8px;width:100%}textarea{min-height:80px;resize:vertical;line-height:1.5}input:focus,textarea:focus,button:focus-visible,select:focus,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{height:54px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:var(--surface)}.brand{font-size:17px;letter-spacing:-.3px;font-weight:650}.brand span{color:var(--muted);font-size:12px;font-weight:400;margin-left:15px}.local{font:11px ui-monospace,monospace;color:var(--accent)}
+.layout{display:grid;grid-template-columns:285px minmax(0,1fr);min-height:calc(100vh - 125px)}aside{background:var(--surface);border-right:1px solid var(--line);padding:18px 14px}.overline{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:10px}.search{display:flex;gap:6px}.search input{min-width:0}.filter{margin-top:12px}.count{color:var(--muted);font-size:12px;margin:16px 0 10px}
+.row{width:100%;text-align:left;padding:7px 9px;margin:1px 0;background:transparent;border-color:transparent;display:block}.row[aria-current=true]{background:var(--tint);border-color:#b3d2ce}.row strong{display:block;font-size:12px;font-weight:550;line-height:1.4}.row small{display:block;color:var(--muted);margin-top:3px;font-size:11px;overflow-wrap:anywhere}
+main{padding:22px 28px;max-width:1400px;width:100%;min-width:0}.empty{margin:35px 0;max-width:500px;color:var(--muted);line-height:1.7}h1{font-size:23px;letter-spacing:-.4px;margin:0 0 12px;font-weight:620}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.crumb{font-size:12px;color:var(--muted);line-height:1.6}.actions{display:flex;gap:7px;flex-wrap:wrap}.title{font-size:23px;font-weight:600;background:transparent;border-color:transparent;padding-left:0;margin-bottom:8px}.meta{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font:11px ui-monospace,monospace;margin:0 0 16px;overflow-wrap:anywhere}
+.fields{display:grid;grid-template-columns:2fr 1fr;gap:14px}label{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}.wide{grid-column:1/-1}.section{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}h2{font-size:17px;font-weight:600;margin:0 0 12px}h3{font-size:14px;font-weight:600}.view{border:1px solid var(--line);border-radius:6px;background:var(--surface);padding:14px;margin-bottom:12px}.view img{display:block;max-width:100%;max-height:340px;margin:12px 0;background:#fff;border-radius:3px;object-fit:contain}.path{font:11px ui-monospace,monospace;color:var(--muted);overflow-wrap:anywhere;margin:8px 0;line-height:1.5}.files{display:flex;gap:12px;flex-wrap:wrap}.status{font-size:12px;color:var(--accent);white-space:pre-wrap}.error{color:#a52525}details{margin-top:12px;color:var(--muted);font-size:12px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.6 ui-monospace,monospace}#globalStatus{padding:0 22px}#globalStatus:not(:empty){padding-top:8px;padding-bottom:8px}.badge{font-size:11px;color:var(--accent);background:var(--tint);border:1px solid #c6dcd8;border-radius:4px;padding:2px 6px;display:inline-block;margin-right:6px}.hint{color:var(--muted);font-size:12px;line-height:1.6}#dirty{color:#8a5300;font-size:11px;margin-right:8px}
+.hint-node,.group-node{margin:6px 0}.hint-node>summary{font-weight:650;color:var(--ink);padding:7px 2px;overflow-wrap:anywhere}.group-node{margin-left:13px}.group-node>summary{font-weight:550;padding:6px 0;color:#465662;overflow-wrap:anywhere}.group-node .row{margin-left:8px;width:calc(100% - 8px)}
+.numeric-search>summary{padding:6px 0;font-size:12px}.evidence-peek p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.library-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.library-heading h1{margin-bottom:4px}.library-group{margin:18px 0}.library-group h2{font-size:15px;margin:0 0 10px}.library-group h3{font-size:12px;color:var(--muted);margin:14px 0 7px}
+.evidence-summary{background:var(--surface);border:1px solid var(--line);border-radius:5px;margin:0 0 7px;color:var(--ink)}.evidence-summary>summary{padding:11px 14px;line-height:1.5}.evidence-summary>summary:hover{background:#f0f5f5}.evidence-summary>summary strong{font-size:14px;font-weight:600;margin-right:12px}.evidence-summary>summary small{color:var(--muted);font-size:12px}.evidence-peek{border-top:1px solid var(--line);padding:12px 16px}.evidence-peek p{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}.evidence-previews{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.evidence-previews img{max-width:100%;width:auto;max-height:160px;object-fit:contain;border:1px solid var(--line);background:#fff}.evidence-peek button{margin-top:4px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line)}#items{max-height:240px;overflow:auto}main{padding:20px 16px}.fields{grid-template-columns:1fr}header{padding:0 16px}.brand span{display:none}.toolbar{align-items:flex-start;flex-direction:column}.local{font-size:10px}.library-heading{align-items:flex-start;flex-direction:column}}
+.table-scroll{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:12px;text-align:left}caption{text-align:left;color:var(--accent);margin-bottom:10px}th,td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top;overflow-wrap:anywhere}th{color:var(--muted);font-weight:600}td.number{font:14px ui-monospace,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}.scalar{font:24px ui-monospace,monospace;color:var(--accent);margin:14px 0}.warning{background:#fff7e6;border:1px solid #ead5a3;border-radius:4px;padding:10px 12px;color:#715110;white-space:pre-wrap}.view-editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}.view-editor button{align-self:end}.numeric-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.numeric-filters input{min-width:0}.numeric-filters label{margin:0}.numeric-filters .wide{margin-top:4px}
+#comparison td:nth-child(2){font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}#comparison td:nth-child(2),#comparison td:nth-child(3),#comparison td:nth-child(4),#comparison td:nth-child(6){white-space:nowrap}#comparison table{min-width:780px}
+.distribution-scroll{overflow-x:auto;margin:12px 0}.distribution-scroll svg{display:block;max-width:100%;height:auto;color:var(--ink)}.distribution-bar{fill:#26867d}.distribution-bar:hover,.distribution-bar:focus{fill:#155e57;outline:none;stroke:var(--ink);stroke-width:2}.distribution-grid{stroke:var(--line);stroke-width:1}.distribution-axis{stroke:var(--muted);stroke-width:1}.distribution-tick{fill:var(--muted);font-size:11px}.distribution-label{fill:var(--ink);font-size:13px}
+.analysis-bar{display:flex;align-items:end;gap:10px;padding:10px 22px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}.analysis-bar label{margin:0;min-width:220px}.analysis-bar select{margin-top:4px}.recommendation-links label{display:flex;align-items:center;gap:8px}.recommendation-links input{width:auto}.analysis-editor{display:grid;gap:12px;max-width:700px}.recommendation{border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:14px;margin:10px 0}.recommendation button{margin:4px 5px 0 0}.recommendation textarea{min-height:80px}
+.cfg-metadata{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:12px}.cfg-metadata h4{font-size:12px;margin:0 0 4px}.cfg-metadata p{margin:4px 0}.cfg-fields{display:grid;grid-template-columns:minmax(90px,130px) minmax(0,1fr);gap:4px 12px;margin:10px 0;line-height:1.5}.cfg-fields dt{color:var(--muted)}.cfg-fields dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.cfg-candidate+.cfg-candidate{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
+.view-legend{margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#fafcfc;min-width:0}.view-legend h4{font-size:12px;text-transform:uppercase;letter-spacing:.7px;margin:0 0 12px;color:var(--muted)}.legend-group+.legend-group{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.legend-group h5{font-size:14px;margin:0 0 3px;font-weight:600;overflow-wrap:anywhere}.legend-ramp{height:18px;border:1px solid #bcc7ce;border-radius:5px;margin-top:12px}.legend-bounds{display:flex;justify-content:space-between;gap:15px;margin:5px 0 10px;font-size:11px;color:var(--muted);overflow-wrap:anywhere}.legend-entries{list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:4px 18px;max-height:245px;overflow:auto}.legend-entry{display:grid;grid-template-columns:14px minmax(28px,max-content) minmax(0,1fr);align-items:baseline;gap:9px;padding:4px 0;line-height:1.4;font-size:12px;overflow-wrap:anywhere}.legend-entry[hidden]{display:none}.legend-entry code{font-size:11px;color:var(--muted);max-width:130px;overflow-wrap:anywhere}.legend-swatch{display:inline-block;width:13px;height:13px;align-self:center;border:1px solid #b1bcc5;border-radius:3px}.legend-search{margin-top:10px;max-width:320px;font-size:12px}.view-legend>a{font-size:11px}.legend-group details{margin:8px 0}
+</style></head><body>
+<header><div class="brand">▧ PA Vault <span>Performance evidence workspace</span></div><div class="local">● LOOPBACK / LOCAL SESSION</div></header>
+<section aria-label="Analysis workspace" class="analysis-bar"><label>Analysis<select id="analysisSelect" aria-label="Selected analysis"></select></label><button id="evidenceLibrary">Evidence</button><button id="analysisOverview">Overview & recommendations</button><button id="analysisNew">Create analysis</button></section>
+<div id="globalStatus" class="status" role="status" aria-live="polite"></div>
+<div class="layout"><aside>
+<div class="overline">Hints & groups</div>
+<form id="searchForm" class="search"><input id="query" type="search" placeholder="Search title, notes, tags…" aria-label="Search evidence"><button type="submit">Find</button></form>
+<details class="numeric-search"><summary>Numerical filters</summary><div class="numeric-filters"><label>Minimum scalar<input id="minValue" form="searchForm" type="number" step="any" placeholder="No minimum"></label><label>Maximum scalar<input id="maxValue" form="searchForm" type="number" step="any" placeholder="No maximum"></label><label class="wide">Exact unit<input id="unitFilter" form="searchForm" placeholder="Any unit · no conversion"></label></div></details>
+<select id="groupFilter" class="filter" aria-label="Filter by behavior"><option value="">All behaviors</option></select>
+<div id="count" class="count">Loading evidence…</div><nav id="items" aria-label="Hint and group hierarchy"></nav>
+<p class="hint">Analysis → Hint → Group → Evidence<br>Expand a finding to preview it; open details to inspect or edit.</p></aside>
+<main id="main"><div class="empty"><div class="overline">Your analysis, preserved</div><h1>From a trace to a finding.</h1><p>Select evidence to inspect its views, annotate your findings, and regenerate managed outputs.</p></div></main></div>
+<script nonce="__TOKEN__">
+'use strict';
+const $=s=>document.querySelector(s), make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
+let session='', evidence=[],groups=[],hints=[],selected=null,dirty=false,busy=false,libraryVisible=false;
+let analyses=[],analysis=null,recommendations=[],allEvidence=[],scopeController=new AbortController(),scopeVersion=0,openVersion=0;
+async function api(path,fields){const scoped=!/^\/api\/(session|analyses|analysis-current|analysis-create|analysis-use|analysis-edit)(?:[?]|$)/.test(path),version=scopeVersion;const url=new URL(path,'http://localhost');if(scoped&&analysis){if(fields)fields={...fields,analysis:analysis.id};else url.searchParams.set('analysis',analysis.id)}const options=fields?{method:'POST',headers:{'X-CSRF-Token':session,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(fields)}:{};if(scoped)options.signal=scopeController.signal;const target=url.pathname+url.search;const r=await fetch(target,options);let result;try{result=await r.json()}catch(err){if(err.name==='AbortError')throw err;throw Error('Server returned an unreadable response')}if(scoped&&version!==scopeVersion)throw new DOMException('Analysis changed','AbortError');if(!r.ok)throw Error(result.error||'Request failed');return result}
+function notice(text,error=false){$('#globalStatus').textContent=text;$('#globalStatus').classList.toggle('error',error)}
+function reportError(err){if(err.name!=='AbortError')notice(err.message,true)}
+function canLeave(){return !dirty||confirm('Discard unsaved changes?')}
+function crumbs(e){const g=groups.find(g=>g.id===e.group_id),h=g&&hints.find(h=>h.id===g.hint_id);return [analysis?.title,h?.title,g?.title,'Evidence'].filter(Boolean).join(' / ')}
+function visibleEvidence(){const gid=$('#groupFilter').value;return evidence.filter(e=>!gid||e.group_id===gid)}
+function viewCount(e){const count=e.views?.length||0;return count+' '+(count===1?'view':'views')}
+function evidenceBranches(rows){
+  const branches=hints.map(h=>({hint:h,groups:groups.filter(g=>g.hint_id===h.id).map(g=>({group:g,rows:rows.filter(e=>e.group_id===g.id)}))}));
+  const other=groups.filter(g=>!hints.some(h=>h.id===g.hint_id)).map(g=>({group:g,rows:rows.filter(e=>e.group_id===g.id)}));
+  const loose=rows.filter(e=>!groups.some(g=>g.id===e.group_id));
+  if(loose.length)other.push({group:{title:'Ungrouped'},rows:loose});
+  if(other.length)branches.push({hint:{title:'Other evidence'},groups:other});
+  const gid=$('#groupFilter').value;
+  return gid?branches.map(b=>({...b,groups:b.groups.filter(g=>g.group.id===gid)})).filter(b=>b.groups.length):branches;
+}
+function renderList(){
+  const list=$('#items');list.replaceChildren();const rows=visibleEvidence();
+  $('#count').textContent=rows.length+' evidence '+(rows.length===1?'record':'records');
+  for(const branch of evidenceBranches(rows)){
+    const hint=make('details',undefined,'hint-node');hint.open=true;
+    const hintSummary=make('summary',branch.hint.title+' · '+branch.groups.reduce((n,g)=>n+g.rows.length,0));
+    if(branch.hint.justification)hintSummary.title=branch.hint.justification;
+    hint.append(hintSummary);
+    for(const entry of branch.groups){
+      const group=make('details',undefined,'group-node');group.open=true;
+      group.append(make('summary',entry.group.title+' · '+entry.rows.length));
+      for(const e of entry.rows){
+        const b=make('button',undefined,'row');b.type='button';b.setAttribute('aria-current',String(selected?.id===e.id));
+        b.append(make('strong',e.title||'Untitled evidence'),make('small',viewCount(e)));
+        b.onclick=()=>openEvidence(e.id).catch(reportError);group.append(b);
+      }
+      if(!entry.rows.length)group.append(make('p','No matching evidence','hint'));
+      hint.append(group);
+    }
+    if(!branch.groups.length)hint.append(make('p','No groups yet','hint'));
+    list.append(hint);
+  }
+  if(!rows.length)list.append(make('p','No evidence matches. Try another search or capture evidence with the CLI.','hint'));
+  if(libraryVisible)renderEvidenceStack(rows);
+}
+function renderLibrary(){libraryVisible=true;selected=null;dirty=false;openVersion++;renderList()}
+function showLibrary(){if(!busy&&canLeave()){renderLibrary();notice('')}}
+function renderEvidenceStack(rows){
+  const main=$('#main');main.replaceChildren();
+  const heading=make('div',undefined,'library-heading');heading.append(make('h1',analysis?.title||'Evidence'),make('span',rows.length+' findings','hint'));main.append(heading);
+  main.append(make('p',[analysis?.code_name,analysis?.programming_model,analysis?.execution_environment].filter(Boolean).join(' · '),'hint'));
+  for(const branch of evidenceBranches(rows)){
+    if(!branch.groups.some(g=>g.rows.length))continue;
+    const section=make('section',undefined,'library-group');section.append(make('h2',branch.hint.title));
+    for(const entry of branch.groups){
+      if(!entry.rows.length)continue;
+      section.append(make('h3',entry.group.title));
+      for(const e of entry.rows){
+        const card=make('details',undefined,'evidence-summary');card.setAttribute('data-evidence-id',e.id);
+        const summary=make('summary');summary.append(make('strong',e.title||'Untitled evidence'),make('small',viewCount(e)+((e.tags||[]).length?' · '+e.tags.join(', '):'')));card.append(summary);
+        let loaded=false;
+        card.ontoggle=()=>{
+          if(!card.open||loaded)return;loaded=true;
+          const body=make('div',undefined,'evidence-peek');body.append(make('p',e.notes||'No observation notes yet.'));
+          const previews=make('div',undefined,'evidence-previews');
+          for(const v of e.views||[]){
+            const image=(v.artifacts||[]).find(a=>/\.(png|jpe?g|gif|webp)$/i.test(a.path||''));
+            if(image){const img=make('img');img.src=assetURL(e,image.path);img.alt=(e.title||'Evidence')+' · '+(v.label||v.kind||'view');img.loading='lazy';previews.append(img)}
+            if(v.kind!=='timeline'&&v.numerical?.scalar){const scalar=v.numerical.scalar;previews.append(make('span',(v.label?v.label+': ':'')+(scalar.value_text??String(scalar.value))+' '+(v.unit||scalar.unit||''),'badge'))}
+          }
+          body.append(previews);
+          const open=make('button','Open details');open.type='button';open.onclick=()=>openEvidence(e.id).catch(reportError);body.append(open);card.append(body);
+        };
+        section.append(card);
+      }
+    }
+    main.append(section);
+  }
+  if(!rows.length)main.append(make('p','No evidence matches. Clear the filters or capture a finding from Paraver.','hint'));
+}
+async function loadList(){const q=$('#query').value.trim(),filters=new URLSearchParams({q});for(const [id,key] of [['minValue','min-value'],['maxValue','max-value'],['unitFilter','unit']]){const value=$('#'+id).value;if(value!=='')filters.set(key,value)}const version=scopeVersion,rows=await api(q||filters.size>1?'/api/search?'+filters:'/api/list');if(version!==scopeVersion)return;evidence=rows;renderList()}
+function assetURL(e,path){return '/api/asset?'+new URLSearchParams({id:e.id,path,...(analysis?{analysis:analysis.id}:{})})}
+function originalLink(e,path,label='Original data ↗'){const link=make('a',label);link.href=assetURL(e,path);link.target='_blank';link.rel='noopener';return link}
+function cfgTimeText(range,key){
+  if(!range)return 'Unknown';
+  const status=range.status||'unknown',raw=range[key+'_text'];
+  if(!['resolved','estimated'].includes(status))return status[0].toUpperCase()+status.slice(1)+(raw!=null?' · '+raw:'');
+  if(!Number.isFinite(range[key]))return 'Unknown';
+  if(key==='duration'){
+    const units=['ns','µs','ms','s'],indexes={ns:0,us:1,'µs':1,'μs':1,ms:2,s:3};
+    let index=indexes[range.unit],value=range[key];
+    if(Number.isInteger(index)){
+      while(Math.abs(value)>=1000&&index<units.length-1){value/=1000;index++}
+      while(value!==0&&Math.abs(value)<1&&index>0){value*=1000;index--}
+      value=Number(value.toPrecision(6));
+      if(Math.abs(value)>=1000&&index<units.length-1){value/=1000;index++}
+      return (status==='estimated'?'≈ ':'')+String(value)+' '+units[index];
+    }
+  }
+  const text=raw!=null&&Number(raw)===range[key]?String(raw):String(range[key]);
+  return (status==='estimated'?'≈ ':'')+text+' '+(range.unit||'(unit unknown)');
+}
+function cfgEventFilter(record){
+  const filter=record.type==='derived'?null:record.event_type_filter,events=record.event_types||[],ids=filter?.ids||events.map(e=>e.id);
+  if(!ids.length){
+    if(!filter)return 'Unknown · no configured event-type filter recorded';
+    const operator=filter.operator||'Unknown operator';
+    return operator+' · '+(/^all$/i.test(operator)?'all event types configured':'no IDs recorded · selection semantics unknown')+' · configured filter, not observed events';
+  }
+  const byId=new Map(events.map(e=>[e.id_text??String(e.id),e]));
+  const values=ids.map((id,i)=>{
+    const text=filter?.id_texts?.[i]??(!filter?events[i]?.id_text:null)??String(id);
+    const event=filter?byId.get(text):events[i];
+    const label=filter?.labels?.[i]||event?.label;
+    return text+(label?' ('+label+')':'');
+  });
+  if(!filter)return 'Configured type references: '+values.join(', ')+' · inspect dependency filters; not observed events';
+  return (filter.operator||'Unknown operator')+' '+values.join(', ')+' · configured filter, not observed events';
+}
+function cfgFields(record){
+  const list=make('dl',undefined,'cfg-fields'),add=(label,value,title)=>{const field=make('dd',value);if(title)field.title=title;list.append(make('dt',label),field)};
+  add(record.kind==='histogram'||record.index!=null?'Histogram name':'Window name',record.name??'Unknown');
+  for(const [key,label] of [['start','Start'],['end','End'],['duration','Duration']]){
+    const range=record.time_range,raw=key==='duration'&&range&&Number.isFinite(range.duration)?(range.status==='estimated'?'≈ ':'')+(range.duration_text??String(range.duration))+' '+(range.unit||'(unit unknown)'):null;
+    add(label,cfgTimeText(range,key),raw);
+  }
+  add('Time basis',record.time_range?.basis||'unknown');
+  if(record.time_range?.status==='estimated')add('Time resolution','Estimate from declared trace-header duration; Paraver may extend the trace end.');
+  add('Configured event filter',cfgEventFilter(record));
+  for(const [key,label] of [['id','Window ID'],['index','Histogram index'],['type','Type'],['level','Level'],['statistic','Statistic'],['analysis_limits','Analysis limits'],['control_window_id','Control window'],['data_window_id','Data window'],['extra_control_window_id','Extra control window']]){
+    if(record[key]!=null)add(label,typeof record[key]==='object'?JSON.stringify(record[key]):String(record[key]));
+  }
+  if(record.parents?.length)add('Parents',record.parents.join(', '));
+  return list;
+}
+function renderCfgMetadata(v){
+  const section=make('section',undefined,'cfg-metadata'),metadata=v.cfg_metadata;
+  section.append(make('h4','Saved configuration'),make('p','Read-only · derived from saved CFG','hint'));
+  if(!metadata||metadata.status==='unavailable'||!metadata.summary||metadata.summary.selection==='none')section.append(make('p','Configuration summary unavailable','hint'));
+  else if(metadata.summary.selection==='ambiguous')section.append(make('p','Multiple configured views · no single view selected','hint'));
+  else {
+    const summary=metadata.summary,records=summary.kind==='histogram'?metadata.histograms:metadata.windows;
+    const matches=(records||[]).filter(record=>summary.name!=null&&record.name===summary.name);
+    section.append(cfgFields(matches.length===1?{...matches[0],...summary}:summary));
+  }
+  const candidates=[...(metadata?.windows||[]),...(metadata?.histograms||[])];
+  if(candidates.length){
+    const details=make('details');details.append(make('summary','Configured windows & histograms · '+candidates.length));
+    for(const record of candidates){const item=make('div',undefined,'cfg-candidate');item.append(cfgFields(record));details.append(item)}
+    section.append(details);
+  }
+  if(metadata?.status&&metadata.status!=='parsed')section.append(make('p','Configuration status: '+metadata.status,'hint'));
+  for(const diagnostic of metadata?.diagnostics||[])section.append(make('p',typeof diagnostic==='string'?diagnostic:JSON.stringify(diagnostic),'hint'));
+  return section;
+}
+function renderLegend(e,v){
+  const section=make('section',undefined,'view-legend'),data=v.legend;
+  section.append(make('h4','Color legend'));
+  if(data?.status!=='available'){
+    section.append(make('p',data?.diagnostic||'No captured legend · recapture this view in Paraver to preserve its colors.','hint'));
+    return section;
+  }
+  for(const legend of data.legends||[]){
+    const group=make('div',undefined,'legend-group');
+    group.append(make('h5',legend.title||'Semantic colors'),make('span',legend.role==='control'?'Control scale':'View colors','hint'));
+    if(legend.kind==='gradient'){
+      const entries=legend.entries||[],valid=entries.length>1&&entries.every((s,i)=>/^#[0-9a-f]{6}$/i.test(s.color||'')&&Number.isFinite(s.position)&&s.position>=0&&s.position<=1&&(i===0||s.position>=entries[i-1].position));
+      group.append(make('p','Gradient · '+(legend.scale||'scale unspecified'),'hint'));
+      if(valid){
+        const ramp=make('div',undefined,'legend-ramp');ramp.style.backgroundImage='linear-gradient(to right, '+entries.map(s=>s.color+' '+s.position*100+'%').join(', ')+')';
+        ramp.setAttribute('role','img');ramp.setAttribute('aria-label',(legend.title||'Gradient')+' · captured color scale');
+        const bounds=make('div',undefined,'legend-bounds');bounds.append(make('code',legend.min??entries[0].value),make('code',legend.max??entries[entries.length-1].value));group.append(ramp,bounds);
+      }else group.append(make('p','Captured color samples · continuous positions unavailable','hint'));
+    }
+    const list=make('ul',undefined,'legend-entries');
+    for(const entry of legend.entries||[]){
+      const row=make('li',undefined,'legend-entry'),swatch=make('span',undefined,'legend-swatch');
+      if(/^#[0-9a-f]{6}$/i.test(entry.color||''))swatch.style.backgroundColor=entry.color;
+      swatch.title=entry.color||'Color unavailable';swatch.setAttribute('aria-hidden','true');
+      row.append(swatch,make('code',entry.value??''),make('span',entry.label??''));list.append(row);
+    }
+    if(legend.kind==='gradient'){
+      const samples=make('details');samples.append(make('summary','Captured samples · '+(legend.entries||[]).length),list);group.append(samples);
+    }else{
+      if((legend.entries||[]).length>12){
+        const search=make('input',undefined,'legend-search');search.type='search';search.placeholder='Find a code or label…';search.setAttribute('aria-label','Filter legend codes and labels');
+        search.oninput=()=>{const query=search.value.trim().toLocaleLowerCase();for(const row of list.children)row.hidden=!row.textContent.toLocaleLowerCase().includes(query)};group.append(search);
+      }
+      group.append(list);
+    }
+    if(legend.diagnostic)group.append(make('p',legend.diagnostic,'hint'));
+    for(const diagnostic of legend.diagnostics||[])group.append(make('p',diagnostic,'hint'));
+    section.append(group);
+  }
+  const source=typeof data.source_artifact==='string'?data.source_artifact:data.source_artifact?.path;
+  if(source)section.append(originalLink(e,source,'Original legend JSON ↗'));
+  return section;
+}
+function header(text,scope='col'){const cell=make('th',text);cell.setAttribute('scope',scope);return cell}
+function renderDistribution(v,t,card){
+const unit=v.unit||t.unit||'unit unspecified',quantity=v.metric||t.statistic||'Quantity';
+card.append(make('h4','Interval-bin distribution'),make('p',[t.statistic&&'Statistic: '+t.statistic,t.plane&&'Plane: '+t.plane].filter(Boolean).join(' · '),'hint'));
+card.append(make('p','Analyst interpretation: interval bins, in original column order. Equal visual widths; ordered bins, not a proportional numeric axis or density. Labels are preserved, not parsed into numeric edges.','hint'));
+const rows=t.rows||[],columns=t.columns||[];
+if(!rows.length||!columns.length){card.append(make('p','No distribution cells available.','warning'));return}
+const label=make('label','Object / row'),selector=make('select');selector.setAttribute('aria-label','Distribution object / row');
+for(const [i,r] of rows.entries()){const option=make('option',r.label??('Row '+(i+1)));option.value=String(i);selector.append(option)}selector.value='0';label.append(selector);card.append(label);
+const wrap=make('div',undefined,'distribution-scroll');card.append(wrap);
+function draw(){
+wrap.replaceChildren();const r=rows[Number(selector.value)],values=columns.map((_,i)=>r.values?.[i]);
+const finite=values.filter(Number.isFinite),scale=Math.max(...finite.map(Math.abs),1),lo=Math.min(0,...finite.map(x=>x/scale)),hi=Math.max(0,...finite.map(x=>x/scale)),range=hi-lo||1;
+const width=1040,step=(width-120)/columns.length,baseline=60+240*hi/range,gap=Math.min(4,step*0.15);
+const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+const shape=(tag,attrs,text)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));if(text!==undefined)node.textContent=text;return node};
+svg.setAttribute('viewBox','0 0 '+width+' 540');svg.setAttribute('width',String(width));svg.setAttribute('height','540');svg.setAttribute('role','img');svg.setAttribute('aria-label','Interval-bin distribution · '+(r.label??'')+' · '+quantity+' ('+unit+')');
+svg.append(shape('title',{},'Interval-bin distribution · '+(r.label??'')+' · '+quantity+' ('+unit+')'));
+for(const ratio of [lo,(lo+hi)/2,hi]){const y=60+240*(hi-ratio)/range;svg.append(shape('line',{x1:85,x2:width-35,y1:y,y2:y,class:'distribution-grid'}),shape('text',{x:78,y:y+4,'text-anchor':'end',class:'distribution-tick'},String(Number((ratio*scale).toPrecision(5)))))}
+svg.append(shape('line',{x1:85,x2:width-35,y1:baseline,y2:baseline,class:'distribution-axis'}));
+svg.append(shape('text',{x:18,y:180,transform:'rotate(-90 18 180)','text-anchor':'middle',class:'distribution-label'},quantity+' ('+unit+')'));
+for(const [i,col] of columns.entries()){
+const x=85+i*step,value=values[i],valueText=r.value_texts?.[i]??(Number.isFinite(value)?String(value):'missing');
+if(Number.isFinite(value)){const y=60+240*(hi-value/scale)/range,bar=shape('rect',{x:x+gap/2,y:Math.min(y,baseline),width:Math.max(0.25,step-gap),height:Math.max(value===0?1:0,Math.abs(baseline-y)),class:'distribution-bar',tabindex:0});bar.append(shape('title',{},(r.label??'')+' · '+col+' · '+valueText+' '+unit));bar.setAttribute('aria-label',(r.label??'')+' · '+col+' · '+valueText+' '+unit);svg.append(bar)}
+if(i%Math.max(1,Math.ceil(columns.length/8))===0||i===columns.length-1){const text=shape('text',{x:x+step/2,y:320,transform:'rotate(35 '+(x+step/2)+' 320)',class:'distribution-tick'},col);text.append(shape('title',{},col+' · '+valueText+' '+unit));svg.append(text);}
+}
+svg.append(shape('text',{x:width/2,y:520,'text-anchor':'middle',class:'distribution-label'},'ordered bins'));wrap.append(svg);
+if(values.some(value=>!Number.isFinite(value)))wrap.append(make('p','Missing or nonfinite cells have no bar; they are not zero.','warning'));
+}
+selector.onchange=draw;draw();
+}
+function renderNumerical(e,v,card){
+const n=v.numerical;if(!n){card.append(make('p','No structured numerical data · original assets remain available.','hint'));return}
+if(n.diagnostic||n.status!=='parsed')card.append(make('p',(n.status||'missing')+' · '+(n.diagnostic||'No parsed numerical result'),'warning'));
+if(n.scalar&&Number.isFinite(n.scalar.value)){card.append(make('div',(n.scalar.value_text??String(n.scalar.value))+' '+(v.unit||n.scalar.unit||'unit unspecified'),'scalar'));card.append(make('p',[v.metric,n.scalar.row_label,n.scalar.column_label].filter(Boolean).join(' · '),'hint'));if(n.scalar.source_artifact)card.append(originalLink(e,n.scalar.source_artifact))}
+if(v.result_mode==='scalar')return;
+if(!['table','histogram'].includes(v.presentation)){if((n.tables||[]).length)card.append(make('p','Interpretation unset · select Table (categorical) or Histogram (interval bins) in the view metadata editor. No interpretation is inferred from exported labels.','warning'));return}
+if(v.presentation==='table')card.append(make('p','Categorical table · column labels are categories, not numeric intervals.','hint'));
+for(const t of n.tables||[]){if(v.presentation==='histogram'){renderDistribution(v,t,card);if(t.source_artifact)card.append(originalLink(e,t.source_artifact));continue}const wrap=make('div',undefined,'table-scroll'),table=make('table');table.append(make('caption',[t.statistic&&'Statistic: '+t.statistic,t.plane&&'Plane: '+t.plane,'Unit: '+(v.unit||t.unit||'unspecified')].filter(Boolean).join(' · ')));const head=make('thead'),row=make('tr');row.append(header('Row'));for(const col of t.columns||[])row.append(header(col));head.append(row);table.append(head);const body=make('tbody');for(const r of t.rows||[]){const tr=make('tr');tr.append(header(r.label??'','row'));for(const [i,value] of (r.values||[]).entries())tr.append(make('td',r.value_texts?.[i]??(value===null?'—':String(value)),'number'));body.append(tr)}table.append(body);wrap.append(table);card.append(wrap);if(t.source_artifact)card.append(originalLink(e,t.source_artifact))}
+}
+function renderComparison(e,result){
+if(selected!==e)return;const section=$('#comparison');section.replaceChildren(make('h2','Scalar comparison'));
+if(!result.comparable)section.append(make('p','Not directly comparable. Units and metrics are not converted.','warning'));
+for(const issue of result.issues||[])section.append(make('p',typeof issue==='string'?issue:JSON.stringify(issue),'warning'));
+const wrap=make('div',undefined,'table-scroll'),table=make('table'),head=make('thead'),tr=make('tr');for(const label of ['Experiment label','Value','Unit','Metric','Trace','Source','Status'])tr.append(header(label));head.append(tr);table.append(head);const body=make('tbody');
+for(const r of result.rows||[]){const v=(e.views||[]).find(v=>v.id===r.view_id),row=make('tr'),source=make('td');for(const value of [r.label||r.trace||r.view_id,Number.isFinite(r.value)?(r.value_text??String(r.value)):'—',r.unit||'unspecified',r.metric||'unspecified',typeof r.trace==='string'?r.trace:r.trace?.path||'—'])row.append(make('td',value));const path=r.source_artifact||v?.numerical?.scalar?.source_artifact;if(path)source.append(originalLink(e,path));else source.append(make('span','—'));row.append(source,make('td',[r.status,r.diagnostic||(!Number.isFinite(r.value)?'No scalar available':'')].filter(Boolean).join(' · ')));body.append(row)}table.append(body);wrap.append(table);section.append(wrap)
+}
+async function refreshComparison(e){const section=$('#comparison'),hasScalar=(e.views||[]).some(v=>v.kind!=='timeline'&&(v.result_mode==='scalar'||(!v.presentation&&v.numerical?.scalar)));section.hidden=!hasScalar;if(!hasScalar){section.replaceChildren();return}try{const result=await api('/api/compare?id='+encodeURIComponent(e.id));renderComparison(e,result)}catch(err){if(selected===e)section.replaceChildren(make('h2','Scalar comparison'),make('p','Comparison unavailable: '+err.message,'warning'))}}
+function renderEvidence(e){libraryVisible=false;selected=e;dirty=false;const main=$('#main');main.replaceChildren();const toolbar=make('div',undefined,'toolbar'),left=make('div',crumbs(e),'crumb'),actions=make('div',undefined,'actions'),mark=make('span','','');mark.id='dirty';const back=make('button','All evidence');back.onclick=showLibrary;const regenerate=make('button','Regenerate'),save=make('button','Save changes','primary');save.type='submit';save.setAttribute('form','editor');actions.append(back,mark,regenerate,save);
+const launchControls=[];let launching=false;
+const launchScope=scopeVersion,launchOpen=++openVersion,launchAnalysis=analysis?.id;
+const launchCurrent=()=>selected===e&&scopeVersion===launchScope&&openVersion===launchOpen&&analysis?.id===launchAnalysis;
+function launchButton(text,enabled,view){
+  const button=make('button',text);button.type='button';button.disabled=!enabled;
+  launchControls.push({button,enabled});
+  button.onclick=async()=>{
+    if(launching||button.disabled||busy||!launchCurrent())return;
+    launching=true;for(const {button} of launchControls)button.disabled=true;
+    notice('Requesting Paraver launch on the server host…');
+    try{
+      const result=await api('/api/open-paraver',{id:e.id,...(view?{view}: {})});
+      if(launchCurrent())notice('Launch requested ('+result.status+') on the server host; this does not confirm a window loaded. Log: '+(result.log_path||'not supplied'));
+    }catch(err){if(launchCurrent())reportError(err)}
+    finally{launching=false;for(const {button,enabled} of launchControls)button.disabled=!enabled}
+  };
+  return button;
+}
+actions.append(launchButton('Open in Paraver',!!e.views?.length));
+toolbar.append(left,actions);main.append(toolbar,make('p','Opens the native GUI on the web server host, not the browser client. Uses saved CFG and trace only; unsaved notes and view edits are not used and remain unchanged.','hint'));
+const form=make('form');form.id='editor';const title=make('input',undefined,'title');title.id='title';title.value=e.title||'';title.setAttribute('aria-label','Evidence title');form.append(title);const meta=make('div',undefined,'meta');meta.append(make('span',e.id),make('span','Updated '+(e.updated_at||'—')));form.append(meta);const fields=make('div',undefined,'fields');for(const [key,label,multiline] of [['notes','Analysis notes',true],['tags','Tags · comma separated',false]]){const box=make('div',undefined,key==='tags'?'wide':''),lab=make('label',label),input=make(multiline?'textarea':'input');lab.htmlFor=key;input.id=key;input.value=key==='tags'?(e.tags||[]).join(', '):e[key]||'';box.append(lab,input);fields.append(box)}form.append(fields);main.append(form);renderLinkedRecommendations(e,main);
+const dirtyOwners=new Set();const changed=owner=>{dirtyOwners.add(owner);dirty=true;mark.textContent='Unsaved changes'};form.oninput=()=>changed('evidence');
+const comparison=make('section',undefined,'section');comparison.id='comparison';comparison.append(make('h2','Scalar comparison'),make('p','Loading scalar comparison…','hint'));main.append(comparison);
+const section=make('section',undefined,'section');section.append(make('h2','Views & managed assets'));if(!e.views?.length)section.append(make('p','No views are attached to this evidence.','hint'));
+for(const [i,v] of (e.views||[]).entries()){
+  const numerical=v.kind!=='timeline',card=make('article',undefined,'view');
+  card.append(make('span',v.kind||'view','badge'),make('h3',v.label||'View '+(i+1)));
+  card.append(launchButton('Open this view in Paraver',!!(v.id&&v.cfg?.path&&v.trace?.path),v.id));
+  if(v.trace?.path)card.append(make('p','Trace reference · '+v.trace.path,'path'));
+  const files=make('div',undefined,'files');
+  const assets=[...(v.cfg?.path?[{...v.cfg,label:'Configuration'}]:[]),...(v.artifacts||[]).map((a,i)=>({...a,label:'Output '+(i+1)}))];
+  for(const a of assets){
+    if(!a.path)continue;
+    const link=make('a',a.label+' ↗');link.href=assetURL(e,a.path);link.target='_blank';link.rel='noopener';files.append(link);
+    if(/\.(png|jpe?g|gif|webp)$/i.test(a.path)){const img=make('img');img.src=assetURL(e,a.path);img.alt=(e.title||'Evidence')+' · '+a.label;img.loading='lazy';card.append(img)}
+    card.append(make('p',a.path,'path'));
+  }
+  card.append(files,renderLegend(e,v),renderCfgMetadata(v));
+  if(numerical)renderNumerical(e,v,card);
+  const viewForm=make('form',undefined,'view-editor'),inputs={};
+  const fields=numerical?[['label','Experiment label'],['unit','Unit override'],['metric','Metric']]:[['label','View label']];
+  for(const [key,label] of fields){const lab=make('label',label),input=make('input');input.value=v[key]||'';input.id='view-'+i+'-'+key;lab.htmlFor=input.id;lab.append(input);viewForm.append(lab);inputs[key]=input}
+  let presentation;
+  if(numerical){
+    const presentationLabel=make('label','Presentation / interpretation');presentation=make('select');presentation.id='view-'+i+'-presentation';presentationLabel.htmlFor=presentation.id;
+    for(const [value,text] of [['','Interpretation unset'],['table','Table · categorical'],['histogram','Histogram · interval bins']]){const option=make('option',text);option.value=value;option.disabled=value==='';presentation.append(option)}
+    presentation.value=v.presentation||'';presentationLabel.append(presentation);viewForm.append(presentationLabel);
+  }
+  const viewSave=make('button',numerical?'Save view metadata':'Save view label');viewSave.type='submit';viewForm.append(viewSave);viewForm.oninput=()=>changed(v.id);
+  viewForm.onsubmit=event=>{event.preventDefault();write('/api/edit-view',{id:v.id,label:inputs.label.value,...(numerical?{unit:inputs.unit.value,metric:inputs.metric.value,...(presentation.value?{presentation:presentation.value}:{})}:{})},v.id)};
+  card.append(viewForm);
+  const detail=make('details'),summary=make('summary','Provenance & view metadata');detail.append(summary,make('pre',JSON.stringify(v,null,2)));card.append(detail);section.append(card);
+}
+main.append(section);
+async function write(path,fields,owner='evidence'){if(busy)return;if([...dirtyOwners].some(id=>id!==owner)&&!confirm('Saving this editor will discard unsaved changes in other editors. Continue?'))return;busy=true;save.disabled=regenerate.disabled=true;notice(path.endsWith('regenerate')?'Regenerating views… this can take a minute.':'Saving changes…');try{const result=await api(path,fields);renderEvidence(result);await refreshComparison(result);await loadList();notice(path.endsWith('regenerate')?'Views regenerated.':'Changes saved.')}catch(err){notice(err.message,true)}finally{busy=false;save.disabled=regenerate.disabled=false}}
+form.onsubmit=event=>{event.preventDefault();write('/api/edit',{id:e.id,title:$('#title').value,notes:$('#notes').value,tags:$('#tags').value.split(',').map(t=>t.trim()).filter(Boolean).join(',')})};regenerate.onclick=()=>{if(dirty){notice('Save or discard your edits before regenerating.',true);return}if(confirm('Regenerate every view using the stored trace and CFG?'))write('/api/regenerate',{id:e.id})};renderList()}
+async function openEvidence(id){if(busy||!canLeave())return;const request=++openVersion,version=scopeVersion;notice('Loading evidence…');const e=await api('/api/show?id='+encodeURIComponent(id));if(request!==openVersion||version!==scopeVersion)return;renderEvidence(e);await refreshComparison(e);notice('')}
+function renderLinkedRecommendations(e,main){const section=make('section',undefined,'section');section.append(make('h2','Linked recommendations'));const linked=recommendations.filter(r=>(r.evidence_ids||[]).includes(e.id));for(const r of linked){const card=make('article',undefined,'recommendation');card.append(make('h3',r.title),make('p',r.notes||''));const edit=make('button','Edit recommendation');edit.onclick=()=>{if(!busy&&canLeave()){dirty=false;renderOverview();recommendationEditor(r)}};card.append(edit);section.append(card)}if(!linked.length)section.append(make('p','No linked recommendations yet. Manage recommendations in the analysis overview.','hint'));if(typeof e.recommendations==='string'&&e.recommendations)section.append(make('h3','Legacy recommendation text · read only'),make('p',e.recommendations,'warning'));main.append(section)}
+function analysisOptions(){const select=$('#analysisSelect');select.replaceChildren();for(const a of analyses){const option=make('option',a.title||a.id);option.value=a.id;select.append(option)}select.value=analysis?.id||''}
+function resetScope(){libraryVisible=false;scopeController.abort();scopeController=new AbortController();scopeVersion++;openVersion++;selected=null;dirty=false;evidence=[];allEvidence=[];groups=[];hints=[];recommendations=[];for(const id of ['query','minValue','maxValue','unitFilter'])$('#'+id).value='';$('#groupFilter').replaceChildren(make('option','All behaviors'));$('#groupFilter').value='';$('#main').replaceChildren(make('p','Loading analysis…','hint'));renderList()}
+async function loadAnalysis(){const version=scopeVersion;const [rows,gs,hs,recs]=await Promise.all([api('/api/list'),api('/api/list?type=group'),api('/api/list?type=hint'),api('/api/recommendations')]);if(version!==scopeVersion)return;allEvidence=rows;evidence=rows;groups=gs;hints=hs;recommendations=recs;const select=$('#groupFilter');select.replaceChildren();const all=make('option','All behaviors');all.value='';select.append(all);for(const g of groups){const h=hints.find(h=>h.id===g.hint_id),o=make('option',(h?h.title+' / ':'')+g.title);o.value=g.id;select.append(o)}select.value='';renderLibrary();notice('')}
+async function switchAnalysis(id){if(busy||!canLeave()){analysisOptions();return}busy=true;try{resetScope();analysis=await api('/api/analysis-use',{id});analysisOptions();await loadAnalysis()}catch(err){notice(err.message,true)}finally{busy=false}}
+function renderOverview(){
+  libraryVisible=false;selected=null;dirty=false;openVersion++;renderList();
+  const main=$('#main');main.replaceChildren(make('div','Analysis overview','overline'),make('h1',analysis?.title||'Analysis'));if(!analysis)return;
+  const metadata=make('dl');
+  for(const [key,label] of [['code_name','Code name'],['programming_model','Programming model'],['execution_environment','Execution environment']])metadata.append(make('dt',label),make('dd',analysis[key]||'Not specified'));
+  main.append(metadata,make('p',analysis.notes||'No analysis notes.'));
+  const edit=make('button','Edit analysis metadata');edit.onclick=()=>{if(!busy&&canLeave())analysisEditor(analysis)};main.append(edit);
+  const section=make('section',undefined,'section');section.append(make('h2','Recommendations'));
+  const create=make('button','Create recommendation','primary');create.onclick=()=>{if(!busy&&canLeave())recommendationEditor()};section.append(create);
+  for(const r of recommendations){
+    const card=make('article',undefined,'recommendation');card.append(make('h3',r.title),make('p',r.notes||''));
+    for(const id of r.evidence_ids||[]){const e=allEvidence.find(e=>e.id===id);if(!e)continue;const link=make('button',e.title||id);link.onclick=()=>openEvidence(id).catch(reportError);card.append(link)}
+    const edit=make('button','Edit'),remove=make('button','Delete');edit.onclick=()=>{if(!busy&&canLeave())recommendationEditor(r)};
+    remove.onclick=()=>{if(!busy&&canLeave()&&confirm('Delete this recommendation? Evidence will be preserved.'))saveRecommendation('/api/recommendation-delete',{id:r.id})};card.append(edit,remove);section.append(card);
+  }
+  if(!recommendations.length)section.append(make('p','No recommendations in this analysis.','hint'));main.append(section);
+}
+function field(form,key,label,value,multiline=false){const lab=make('label',label),input=make(multiline?'textarea':'input');input.name=key;input.value=value||'';lab.append(input);form.append(lab);return input}
+function analysisEditor(record=null){selected=null;dirty=false;openVersion++;const main=$('#main');main.replaceChildren(make('h1',record?'Edit analysis metadata':'Create analysis'));const form=make('form',undefined,'analysis-editor'),inputs={};for(const [key,label,property] of [['title','Title','title'],['code-name','Code name','code_name'],['programming-model','Programming model','programming_model'],['execution-environment','Execution environment','execution_environment'],['notes','Notes','notes']])inputs[key]=field(form,key,label,record?.[property],key==='notes');inputs.title.required=true;const save=make('button',record?'Save analysis':'Create analysis','primary'),cancel=make('button','Cancel');save.type='submit';cancel.type='button';cancel.onclick=()=>{if(!busy&&canLeave())renderOverview()};form.append(save,cancel);form.oninput=()=>{dirty=true};form.onsubmit=async event=>{event.preventDefault();if(busy)return;busy=true;save.disabled=true;try{const values=Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.value]));if(record)values.id=record.id;const result=await api(record?'/api/analysis-edit':'/api/analysis-create',values);resetScope();analysis=result;analyses=await api('/api/analyses');analysisOptions();await loadAnalysis();notice('Analysis saved.')}catch(err){notice(err.message,true)}finally{busy=false;save.disabled=false}};main.append(form)}
+function recommendationEditor(record=null){selected=null;dirty=false;openVersion++;const main=$('#main');main.replaceChildren(make('h1',record?'Edit recommendation':'Create recommendation'));const form=make('form',undefined,'analysis-editor'),title=field(form,'title','Title',record?.title),notes=field(form,'notes','Notes',record?.notes,true);title.required=true;const links=make('fieldset',undefined,'recommendation-links');links.append(make('legend','Linked evidence · select any number'));const choices=[];for(const e of allEvidence){if(e.analysis_id&&e.analysis_id!==analysis.id)continue;const label=make('label'),input=make('input');input.type='checkbox';input.value=e.id;input.checked=(record?.evidence_ids||[]).includes(e.id);choices.push(input);label.append(input,make('span',e.title||e.id));links.append(label)}if(!choices.length)links.append(make('p','No evidence in this analysis yet.'));form.append(links);const save=make('button','Save recommendation','primary'),cancel=make('button','Cancel');save.type='submit';cancel.type='button';cancel.onclick=()=>{if(!busy&&canLeave())renderOverview()};form.append(save,cancel);form.oninput=()=>{dirty=true};form.onsubmit=event=>{event.preventDefault();saveRecommendation(record?'/api/recommendation-edit':'/api/recommendation-create',{...(record?{id:record.id}:{}),title:title.value,notes:notes.value,evidences:choices.filter(c=>c.checked).map(c=>c.value).join(',')})};main.append(form)}
+async function saveRecommendation(path,fields){if(busy)return;busy=true;try{await api(path,fields);recommendations=await api('/api/recommendations');renderOverview();notice('Recommendation saved.')}catch(err){notice(err.message,true)}finally{busy=false}}
+$('#searchForm').onsubmit=event=>{event.preventDefault();loadList().catch(reportError)};$('#groupFilter').onchange=renderList;window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
+$('#analysisSelect').onchange=event=>switchAnalysis(event.target.value);$('#evidenceLibrary').onclick=showLibrary;$('#analysisOverview').onclick=()=>{if(!busy&&canLeave())renderOverview()};$('#analysisNew').onclick=()=>{if(!busy&&canLeave()){libraryVisible=false;analysisEditor()}};
+(async()=>{try{session=(await api('/api/session')).token;analysis=await api('/api/analysis-current');analyses=await api('/api/analyses');analysisOptions();await loadAnalysis()}catch(err){notice(err.message,true);$('#count').textContent='Could not load library'}})();
+</script></body></html>

@@ -1,0 +1,10 @@
+/build/
+/.deps/
+/build-*/
+/.venv/
+__pycache__/
+*.pyc
+/vault/
+/demo-vault/
+*.sqlite3-wal
+*.sqlite3-shm
