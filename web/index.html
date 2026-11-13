@@ -280,6 +280,47 @@ const wrap=make('div',undefined,'table-scroll'),table=make('table'),head=make('t
 for(const r of result.rows||[]){const v=(e.views||[]).find(v=>v.id===r.view_id),row=make('tr'),source=make('td');for(const value of [r.label||r.trace||r.view_id,Number.isFinite(r.value)?(r.value_text??String(r.value)):'—',r.unit||'unspecified',r.metric||'unspecified',typeof r.trace==='string'?r.trace:r.trace?.path||'—'])row.append(make('td',value));const path=r.source_artifact||v?.numerical?.scalar?.source_artifact;if(path)source.append(originalLink(e,path));else source.append(make('span','—'));row.append(source,make('td',[r.status,r.diagnostic||(!Number.isFinite(r.value)?'No scalar available':'')].filter(Boolean).join(' · ')));body.append(row)}table.append(body);wrap.append(table);section.append(wrap)
 }
 async function refreshComparison(e){const section=$('#comparison'),hasScalar=(e.views||[]).some(v=>v.kind!=='timeline'&&(v.result_mode==='scalar'||(!v.presentation&&v.numerical?.scalar)));section.hidden=!hasScalar;if(!hasScalar){section.replaceChildren();return}try{const result=await api('/api/compare?id='+encodeURIComponent(e.id));renderComparison(e,result)}catch(err){if(selected===e)section.replaceChildren(make('h2','Scalar comparison'),make('p','Comparison unavailable: '+err.message,'warning'))}}
+function moveEvidenceAction(e,current){
+  const panel=make('details',undefined,'move-evidence');panel.append(make('summary','Move evidence'));
+  panel.append(make('p','Choose an existing hint, then its behavior/effect group in this analysis. Moving never creates parents.','hint'));
+  const form=make('form'),hint=make('select'),group=make('select'),message=make('p','','hint'),submit=make('button','Move','primary');
+  hint.id='move-hint';group.id='move-group';submit.type='submit';
+  for(const [input,text] of [[hint,'Destination hint'],[group,'Destination group']]){const label=make('label',text);label.htmlFor=input.id;label.append(input);form.append(label)}
+  const local=record=>!record.analysis_id||record.analysis_id===analysis?.id;
+  const choices=hints.filter(local),placeholder=make('option','Choose a hint');placeholder.value='';hint.append(placeholder);
+  for(const h of choices){const option=make('option',h.title||h.id);option.value=h.id;hint.append(option)}
+  const original=groups.find(g=>g.id===e.group_id&&local(g));hint.value=choices.some(h=>h.id===original?.hint_id)?original.hint_id:'';
+  let moving=false;
+  const valid=()=>choices.some(h=>h.id===hint.value)&&groups.some(g=>local(g)&&g.id===group.value&&g.hint_id===hint.value)&&group.value!==e.group_id;
+  const update=()=>{submit.disabled=moving||!valid()};
+  function fillGroups(preselect=false){
+    group.replaceChildren();const empty=make('option','Choose a group');empty.value='';group.append(empty);
+    const matches=groups.filter(g=>local(g)&&g.hint_id===hint.value&&choices.some(h=>h.id===hint.value));
+    for(const g of matches){const option=make('option',g.title||g.id);option.value=g.id;group.append(option)}
+    group.value=preselect&&matches.some(g=>g.id===e.group_id)?e.group_id:'';
+    group.disabled=!matches.length;
+    message.textContent=!choices.length?'No hints in this analysis. Create a hint and group with the CLI or capture workflow first.':!hint.value?'Choose a hint to see its existing groups.':!matches.length?'No groups in this hint. Create a group with the CLI or capture workflow first.':'';
+    update();
+  }
+  hint.onchange=()=>fillGroups();group.onchange=update;fillGroups(true);
+  form.append(message,submit);panel.append(form);
+  form.onsubmit=async event=>{
+    event.preventDefault();if(moving||busy||!current()||!valid())return;
+    if(dirty&&!confirm('Discard unsaved changes and move this evidence?'))return;
+    moving=true;busy=true;hint.disabled=group.disabled=submit.disabled=true;notice('Moving evidence…');
+    try{
+      const result=await api('/api/move',{id:e.id,group:group.value,hint:hint.value});
+      if(!current())return;
+      const [rows,gs,hs]=await Promise.all([api('/api/list'),api('/api/list?type=group'),api('/api/list?type=hint')]);
+      if(!current())return;
+      allEvidence=rows;groups=gs;hints=hs;
+      $('#groupFilter').value='';
+      renderEvidence(result);await refreshComparison(result);await loadList();notice('Evidence moved.');
+    }catch(err){if(current())reportError(err)}
+    finally{moving=false;busy=false;hint.disabled=false;group.disabled=!groups.some(g=>local(g)&&g.hint_id===hint.value);update();}
+  };
+  return panel;
+}
 function renderEvidence(e){libraryVisible=false;selected=e;dirty=false;const main=$('#main');main.replaceChildren();const toolbar=make('div',undefined,'toolbar'),left=make('div',crumbs(e),'crumb'),actions=make('div',undefined,'actions'),mark=make('span','','');mark.id='dirty';const back=make('button','All evidence');back.onclick=showLibrary;const regenerate=make('button','Regenerate'),save=make('button','Save changes','primary');save.type='submit';save.setAttribute('form','editor');actions.append(back,mark,regenerate,save);
 const launchControls=[];let launching=false;
 const launchScope=scopeVersion,launchOpen=++openVersion,launchAnalysis=analysis?.id;
@@ -300,7 +341,7 @@ function launchButton(text,enabled,view){
   return button;
 }
 actions.append(launchButton('Open in Paraver',!!e.views?.length));
-toolbar.append(left,actions);main.append(toolbar,make('p','Opens the native GUI on the web server host, not the browser client. Uses saved CFG and trace only; unsaved notes and view edits are not used and remain unchanged.','hint'));
+toolbar.append(left,actions);main.append(toolbar,moveEvidenceAction(e,launchCurrent),make('p','Opens the native GUI on the web server host, not the browser client. Uses saved CFG and trace only; unsaved notes and view edits are not used and remain unchanged.','hint'));
 const form=make('form');form.id='editor';const title=make('input',undefined,'title');title.id='title';title.value=e.title||'';title.setAttribute('aria-label','Evidence title');form.append(title);const meta=make('div',undefined,'meta');meta.append(make('span',e.id),make('span','Updated '+(e.updated_at||'—')));form.append(meta);const fields=make('div',undefined,'fields');for(const [key,label,multiline] of [['notes','Analysis notes',true],['tags','Tags · comma separated',false]]){const box=make('div',undefined,key==='tags'?'wide':''),lab=make('label',label),input=make(multiline?'textarea':'input');lab.htmlFor=key;input.id=key;input.value=key==='tags'?(e.tags||[]).join(', '):e[key]||'';box.append(lab,input);fields.append(box)}form.append(fields);main.append(form);renderLinkedRecommendations(e,main);
 const dirtyOwners=new Set();const changed=owner=>{dirtyOwners.add(owner);dirty=true;mark.textContent='Unsaved changes'};form.oninput=()=>changed('evidence');
 const comparison=make('section',undefined,'section');comparison.id='comparison';comparison.append(make('h2','Scalar comparison'),make('p','Loading scalar comparison…','hint'));main.append(comparison);

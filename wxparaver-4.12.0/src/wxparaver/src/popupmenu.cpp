@@ -3381,6 +3381,128 @@ static bool analysisChoicesFromOutput( const wxString &current, const wxString &
   return !analyses.empty() && currentIndex != wxNOT_FOUND;
 }
 
+struct EvidenceHierarchyChoice
+{
+  wxString id, title, hint;
+};
+
+// Validate scoped CLI records before offering them as destinations. Titles are
+// display-only: duplicate names remain distinct choices through their IDs.
+static bool evidenceHierarchyChoices( const wxString &json, const wxString &analysis, bool groups,
+                                      std::vector< EvidenceHierarchyChoice > &choices )
+{
+  boost::property_tree::ptree tree;
+  choices.clear();
+  if( !readAnalysisJson( json, tree, '[' ) ) return false;
+  try
+  {
+    for( const auto &entry : tree )
+    {
+      const auto &record = entry.second;
+      if( !entry.first.empty() || choices.size() >= 10000 ) return false;
+      for( const auto *key : { "id", "title", "analysis_id" } )
+        if( record.count( key ) != 1 || !record.get_child( key ).empty() ) return false;
+      if( groups && ( record.count( "hint_id" ) != 1 || !record.get_child( "hint_id" ).empty() ) ) return false;
+      auto text = [ & ]( const char *key ) { return wxString::FromUTF8( record.get< std::string >( key ).c_str() ); };
+      EvidenceHierarchyChoice choice{ text( "id" ), text( "title" ), groups ? text( "hint_id" ) : wxString() };
+      if( choice.id.IsEmpty() || choice.title.IsEmpty() || text( "analysis_id" ) != analysis ) return false;
+      for( auto ch : choice.id )
+        if( !( ( ch >= 'a' && ch <= 'z' ) || ( ch >= 'A' && ch <= 'Z' ) ||
+               ( ch >= '0' && ch <= '9' ) || ch == '-' || ch == '_' ) ) return false;
+      for( const auto &existing : choices ) if( existing.id == choice.id ) return false;
+      choices.push_back( choice );
+    }
+  }
+  catch( const std::exception & ) { return false; }
+  return true;
+}
+
+// Query accepts literal CLI argument tails. Real wx dialogs are shared by the
+// capture path and the isolated native modal-dialog tests. No hierarchy writes
+// occur until BOTH destinations (including any new titles) are confirmed.
+template< typename Query >
+static bool selectEvidenceHierarchy( wxWindow *parent, const wxString &analysis, Query query,
+                                     wxString &hint, wxString &group, wxString *error = nullptr )
+{
+  hint.clear(); group.clear();
+  auto invalid = [ & ]()
+  {
+    if( error ) *error = _( "pa-vault returned invalid destination hierarchy JSON. No exports were created." );
+    return false;
+  };
+  wxString output;
+  std::vector< EvidenceHierarchyChoice > hints, groups;
+  if( !query( { wxT( "list" ), wxT( "--type" ), wxT( "hint" ), wxT( "--analysis" ), analysis }, output ) ) return false;
+  if( !evidenceHierarchyChoices( output, analysis, false, hints ) ) return invalid();
+  if( !query( { wxT( "list" ), wxT( "--type" ), wxT( "group" ), wxT( "--analysis" ), analysis }, output ) ) return false;
+  if( !evidenceHierarchyChoices( output, analysis, true, groups ) ) return invalid();
+  for( const auto &item : groups )
+  {
+    bool found = false;
+    for( const auto &candidate : hints ) if( item.hint == candidate.id ) found = true;
+    if( !found ) return invalid();
+  }
+  auto choose = [ & ]( const std::vector< EvidenceHierarchyChoice > &choices, const wxString &kind,
+                       const wxString &defaultTitle, wxString &id, wxString &newTitle )
+  {
+    wxArrayString labels;
+    int initial = static_cast< int >( choices.size() );
+    for( size_t i = 0; i < choices.size(); ++i )
+    {
+      const auto &item = choices[ i ];
+      labels.Add( item.title + wxT( " [" ) + item.id + wxT( "]" ) );
+      if( item.title == defaultTitle ) initial = static_cast< int >( i );
+    }
+    labels.Add( _( "Create new " ) + kind + wxT( "…" ) );
+    wxSingleChoiceDialog dialog( parent,
+      _( "Confirm the destination " ) + kind + _( " for all selected views. Existing items are identified by ID.\n" ) +
+      _( "For a new item, the suggested default title is: " ) + defaultTitle,
+      _( "Save evidence — destination " ) + kind, labels );
+    dialog.SetSelection( initial ); // Always valid, including an empty hierarchy.
+    if( dialog.ShowModal() != wxID_OK ) return false;
+    const int selected = dialog.GetSelection();
+    if( selected < 0 || selected > static_cast< int >( choices.size() ) ) return false;
+    if( selected < static_cast< int >( choices.size() ) ) id = choices[ selected ].id;
+    else
+    {
+      wxTextEntryDialog title( parent, _( "New " ) + kind + _( " title (required)" ),
+                               _( "Save evidence — create " ) + kind, defaultTitle );
+      if( title.ShowModal() != wxID_OK ) return false;
+      newTitle = title.GetValue().Strip( wxString::both );
+      if( newTitle.IsEmpty() ) return false;
+    }
+    return true;
+  };
+  wxString chosenHint, chosenGroup, hintTitle, groupTitle;
+  if( !choose( hints, _( "hint" ), wxT( "Unsorted" ), chosenHint, hintTitle ) ) return false;
+  std::vector< EvidenceHierarchyChoice > matchingGroups;
+  if( !chosenHint.IsEmpty() )
+    for( const auto &item : groups ) if( item.hint == chosenHint ) matchingGroups.push_back( item );
+  if( !choose( matchingGroups, _( "behavior/effect group" ), wxT( "Ungrouped" ), chosenGroup, groupTitle ) ) return false;
+
+  // Create explicitly, never send a title to capture and let it infer/reparent.
+  // Validate the committed record response and independently read it back.
+  auto create = [ & ]( const wxString &kind, const wxString &title, const wxString &parentHint, wxString &id )
+  {
+    std::vector< wxString > args{ kind, wxT( "create" ), wxT( "--analysis" ), analysis, wxT( "--title" ), title };
+    if( kind == wxT( "group" ) ) args.insert( args.end(), { wxT( "--hint-id" ), parentHint } );
+    if( !query( args, output ) ) return false;
+    const wxString created = evidenceIdFromCaptureOutput( output );
+    if( created.IsEmpty() ) return invalid();
+    if( !query( { wxT( "show" ), created, wxT( "--type" ), kind, wxT( "--analysis" ), analysis }, output ) ) return false;
+    std::vector< EvidenceHierarchyChoice > records;
+    if( !evidenceHierarchyChoices( wxT( "[" ) + output + wxT( "]" ), analysis, kind == wxT( "group" ), records ) ||
+        records.size() != 1 || records[ 0 ].id != created || records[ 0 ].title != title ||
+        ( kind == wxT( "group" ) && records[ 0 ].hint != parentHint ) ) return invalid();
+    id = created;
+    return true;
+  };
+  if( chosenHint.IsEmpty() && !create( wxT( "hint" ), hintTitle, wxString(), chosenHint ) ) return false;
+  if( chosenGroup.IsEmpty() && !create( wxT( "group" ), groupTitle, chosenHint, chosenGroup ) ) return false;
+  hint = chosenHint; group = chosenGroup;
+  return true;
+}
+
 static TScaleImageType evidenceScaleType( TColorFunction mode )
 {
   switch( mode )
@@ -3549,7 +3671,7 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
     if( preflightProcess.GetErrorStream() != nullptr ) preflightProcess.GetErrorStream()->Read( errors );
     if( status != 0 )
     {
-      wxMessageBox( wxString::Format( _( "Cannot retrieve destination analyses (status %ld). Check pa-vault is on PATH.\n" ), status ) + errors.GetString(),
+      wxMessageBox( wxString::Format( _( "Cannot resolve the evidence destination (status %ld). Check pa-vault is on PATH. No exports were created; any parents already created remain in the vault.\n" ), status ) + errors.GetString(),
                     _( "Save evidence" ), wxOK | wxICON_ERROR, parent );
       return false;
     }
@@ -3601,6 +3723,23 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
     interpretations[ index ] = interpretationDialog.GetSelection() - 1;
   }
 
+  // Resolve destination hint and behavior/effect group after interpretations,
+  // but before staging ANY assets. These explicit IDs pin every import,
+  // including subsequent views appended to the newly created evidence.
+  auto queryDestination = [ & ]( const std::vector< wxString > &tail, wxString &output )
+  {
+    std::vector< wxString > destinationCommand{ wxT( "pa-vault" ), wxT( "--vault" ), vault };
+    destinationCommand.insert( destinationCommand.end(), tail.begin(), tail.end() );
+    return queryAnalysis( destinationCommand, output );
+  };
+  wxString hint, group, destinationError;
+  if( !selectEvidenceHierarchy( parent, analysis, queryDestination, hint, group, &destinationError ) )
+  {
+    if( !destinationError.IsEmpty() )
+      wxMessageBox( destinationError, _( "Save evidence" ), wxOK | wxICON_ERROR, parent );
+    return;
+  }
+
   // Create a private staging directory. mkdir is exclusive; a collision fails
   // rather than following a pre-existing path. Keep every export on failure.
   const wxString marker = wxFileName::CreateTempFileName( wxT( "pa-vault-" ) );
@@ -3615,7 +3754,6 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
     return;
   }
   wxString evidence;
-  const wxString group = views.size() > 1 ? title : wxString();
   auto fail = [ & ]( const wxString &reason )
   {
     wxMessageBox( reason + _( "\n\nExports retained at:\n" ) + staging +
@@ -3765,7 +3903,7 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
       wxT( "--cfg" ), cfgPath, wxT( "--artifact" ), imagePath,
       wxT( "--legend" ), legendPath,
       wxT( "--kind" ), timelineView ? wxT( "timeline" ) : wxT( "histogram" ),
-      wxT( "--hint" ), viewName( views[ index ] )
+      wxT( "--hint-id" ), hint, wxT( "--group-id" ), group
     };
     if( !timelineView )
     {
@@ -3786,11 +3924,6 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
         command.insert( command.end(), { wxT( "--metric" ), metric } );
       if( !unit.IsEmpty() )
         command.insert( command.end(), { wxT( "--unit" ), unit } );
-    }
-    if( !group.IsEmpty() )
-    {
-      command.push_back( wxT( "--group" ) );
-      command.push_back( group );
     }
     commands.push_back( command );
   }

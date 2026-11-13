@@ -238,9 +238,9 @@ struct Args {
         {"analysis", {2, {"title", "code-name", "programming-model", "execution-environment", "notes"}}},
         {"recommendation", {2, {"title", "notes", "evidences"}}},
         {"hint", {2, {"title", "justification"}}},
-        {"group", {2, {"title", "hint"}}},
+        {"group", {2, {"title", "hint", "hint-id"}}},
         {"capture", {1, {"title", "trace", "cfg", "artifact", "kind", "hint",
-                         "group", "evidence", "notes", "recommendations", "tags", "data", "result", "label", "unit", "metric", "presentation", "legend"}}},
+                         "hint-id", "group-id", "group", "evidence", "notes", "recommendations", "tags", "data", "result", "label", "unit", "metric", "presentation", "legend"}}},
         {"create", {1, {"title", "hint", "group", "notes", "recommendations", "tags"}}},
         {"list", {1, {"type"}}},
         {"show", {2, {"type"}}},
@@ -255,6 +255,7 @@ struct Args {
         {"open", {2, {"view", "paraver"}}},
         {"regenerate", {2, {"paramedir", "timeout"}}},
         {"relink", {2, {"trace"}}},
+        {"move", {2, {"group", "hint"}}},
         {"remove-view", {2, {}}}};
     auto spec = commands.find(pos[0]);
     if (spec == commands.end())
@@ -263,6 +264,14 @@ struct Args {
       throw std::runtime_error("Wrong positional arguments for " + pos[0]);
     if ((pos[0] == "hint" || pos[0] == "group") && pos[1] != "create")
       throw std::runtime_error("Expected create");
+    if (pos[0] == "move") need("group");
+    for (const auto &key : {"hint", "group"}) {
+      std::string legacy = std::string("--") + key, strict = legacy + "-id";
+      if (opt.count(strict)) {
+        need(std::string(key) + "-id");
+        if (opt.count(legacy)) throw std::runtime_error("Conflicting options: " + legacy + " and " + strict);
+      }
+    }
     for (const auto &option : opt) {
       if (option.first == "--vault" || option.first == "--json" || (option.first == "--analysis" && pos[0] != "init"))
         continue;
@@ -325,7 +334,7 @@ static J base(const std::string &title) {
           {"updated_at", now()}};
 }
 static J parent(DB &db, const std::string &type, const std::string &value,
-                const std::string &hint = "") {
+                const std::string &hint = "", bool create = true) {
   auto ids=db.query("SELECT type,body FROM records WHERE id=?",{value});
   if (!ids.empty()) {
     if (ids[0][0] != type) throw std::runtime_error("Parent ID has wrong type");
@@ -341,6 +350,7 @@ static J parent(DB &db, const std::string &type, const std::string &value,
     if (o["title"] == value && (type != "group" || o["hint_id"] == hint)) matches.push_back(o);
   if (matches.size() > 1) throw std::runtime_error("Ambiguous parent title: " + value);
   if (!matches.empty()) return matches[0];
+  if (!create) throw std::runtime_error("Destination not found: " + value);
   J o = base(value);
   if (type == "hint")
     o["justification"] = "";
@@ -350,7 +360,16 @@ static J parent(DB &db, const std::string &type, const std::string &value,
   return o;
 }
 static J evidence_group(DB &db, const Args &a) {
-  if (!a.opt.count("--hint") && a.opt.count("--group")) {
+  if (a.opt.count("--group-id")) {
+    auto g = db.get(a.need("group-id"),"group");
+    auto h = db.get(g.at("hint_id"),"hint");
+    if (a.opt.count("--hint-id") && db.get(a.need("hint-id"),"hint").at("id") != h.at("id"))
+      throw std::runtime_error("Group belongs to another hint");
+    if (a.opt.count("--hint") && parent(db,"hint",a.need("hint"),"",false).at("id") != h.at("id"))
+      throw std::runtime_error("Group belongs to another hint");
+    return g;
+  }
+  if (!a.opt.count("--hint") && !a.opt.count("--hint-id") && a.opt.count("--group")) {
     auto rows=db.query("SELECT type FROM records WHERE id=?",{a.val("group")});
     if (!rows.empty()) {
       if (rows[0][0] != "group") throw std::runtime_error("Parent ID has wrong type");
@@ -359,7 +378,7 @@ static J evidence_group(DB &db, const Args &a) {
       return parent(db,"group",a.val("group"),g.at("hint_id"));
     }
   }
-  auto h=parent(db,"hint",a.val("hint","Unsorted"));
+  auto h=a.opt.count("--hint-id") ? db.get(a.need("hint-id"),"hint") : parent(db,"hint",a.val("hint","Unsorted"));
   return parent(db,"group",a.val("group","Ungrouped"),h["id"]);
 }
 static J tags(const std::string &s) {
@@ -842,6 +861,8 @@ static J run_command(const Args &a, const fs::path &root) {
     if (!active.empty()) {
       db.scope = active[0][0].get<std::string>(); db.raw_get(db.scope,"analysis");
     } else {
+      if (cmd == "move")
+        throw std::runtime_error("Move requires an existing analysis");
       Tx tx(db);
       active = db.query("SELECT value FROM settings WHERE key='active_analysis'");
       if (!active.empty()) {
@@ -872,7 +893,7 @@ static J run_command(const Args &a, const fs::path &root) {
     if (cmd == "hint")
       o["justification"] = a.val("justification");
     else
-      o["hint_id"] = parent(db, "hint", a.val("hint", "Unsorted"))["id"];
+      o["hint_id"] = (a.opt.count("--hint-id") ? db.get(a.need("hint-id"),"hint") : parent(db, "hint", a.val("hint", "Unsorted")))["id"];
     db.save(o, cmd, "create");
     tx.commit();
     return o;
@@ -885,9 +906,21 @@ static J run_command(const Args &a, const fs::path &root) {
       throw std::runtime_error("Invalid view kind");
     Tx tx(db);
     J e;
-    if (!a.val("evidence").empty())
+    if (!a.val("evidence").empty()) {
       e = db.get(a.val("evidence"), "evidence");
-    else {
+      if (a.opt.count("--hint") || a.opt.count("--group") || a.opt.count("--hint-id") || a.opt.count("--group-id")) {
+        auto g = db.get(e.at("group_id"), "group");
+        auto h = db.get(g.at("hint_id"), "hint");
+        if (a.opt.count("--hint-id") && db.get(a.need("hint-id"),"hint").at("id") != h.at("id"))
+          throw std::runtime_error("Evidence belongs to another hint");
+        if (a.opt.count("--group-id") && db.get(a.need("group-id"),"group").at("id") != g.at("id"))
+          throw std::runtime_error("Evidence belongs to another group");
+        if (a.opt.count("--hint") && parent(db,"hint",a.need("hint"),"",false).at("id") != h.at("id"))
+          throw std::runtime_error("Evidence belongs to another hint");
+        if (a.opt.count("--group") && parent(db,"group",a.need("group"),h.at("id"),false).at("id") != g.at("id"))
+          throw std::runtime_error("Evidence belongs to another group");
+      }
+    } else {
       auto g = evidence_group(db,a);
       e = base(title);
       e["group_id"] = g["id"];
@@ -946,6 +979,26 @@ static J run_command(const Args &a, const fs::path &root) {
     e["views"] = J::array();
     db.save(e, "evidence", "create");
     if (a.opt.count("--recommendations")) legacy_recommendation(db,e,a.val("recommendations"));
+    tx.commit();
+    return e;
+  }
+  if (cmd == "move") {
+    Tx tx(db);
+    auto e = db.get(a.id(), "evidence");
+    auto g = db.get(a.need("group"), "group");
+    auto h = db.get(g.at("hint_id"), "hint");
+    if (a.opt.count("--hint")) {
+      auto requested_hint = db.get(a.need("hint"), "hint");
+      if (requested_hint.at("id") != h.at("id"))
+        throw std::runtime_error("Group belongs to another hint");
+    }
+    if (e.at("group_id") == g.at("id")) {
+      tx.commit();
+      return e;
+    }
+    e["group_id"] = g["id"];
+    e["updated_at"] = now();
+    db.save(e, "evidence", "move");
     tx.commit();
     return e;
   }

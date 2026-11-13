@@ -9,6 +9,7 @@ An evidence with one view is a single observation; an evidence with several view
 - Numerical histograms can also be stored as parsed labeled tables or validated one-cell scalar results, alongside their original exports. See [numerical table and comparison workflows](docs/NUMERICAL_WORKFLOWS.md).
 - Saved CFG names, configured time ranges/durations, and event filters are returned as read-only `cfg_metadata` and displayed in the browser. The CFG remains authoritative; existing captures need no migration. See [configuration information and time-resolution limits](docs/CFG_METADATA.md).
 - View color legends can be captured as immutable JSON with `--legend FILE`, alongside the CFG and snapshot. The browser displays categorical code swatches and gradient scales, with separate histogram control colors. See [legend export research, integration choices, and format](docs/LEGENDS.md).
+- Move existing evidence with **Move evidence** in the browser inspector or `move EVIDENCE_ID --group GROUP_ID`. Native Paraver capture also lets you choose the destination hint and group before exporting. See [evidence destinations](docs/EVIDENCE_DESTINATIONS.md).
 
 ## Build and test
 

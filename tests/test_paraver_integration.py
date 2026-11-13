@@ -55,7 +55,7 @@ def test_capture_exports_real_cfg_and_snapshot_then_imports_synchronously():
     assert "wxExecute( argv.data()," in body  # argv overload: never shell parsing
     assert "std::vector< const wxChar * > argv" in body
     for token in ("pa-vault", "--vault", "capture", "--title", "--trace", "--cfg",
-                  "--artifact", "--kind", "--hint", "--group", "--evidence"):
+                  "--artifact", "--kind", "--hint-id", "--group-id", "--evidence"):
         assert f'"{token}"' in body
     assert "PA_VAULT_HOME" in body
     assert "wxDirDialog" in body
@@ -93,7 +93,7 @@ def test_histogram_capture_exports_computed_selected_table_with_metadata():
 def test_histogram_interpretations_are_explicit_and_all_chosen_before_staging():
     body = function((GUI / "src/popupmenu.cpp").read_text(), "void gPopUpMenu::OnPopUpSaveEvidence(")
     start = body.index("std::vector< int > interpretations")
-    end = body.index("// Create a private staging directory")
+    end = body.index("// Resolve destination hint")
     choices = body[start:end]
     for label in ("Table — categorical labels", "Histogram — interval bins", "Single value"):
         assert label in choices
@@ -123,7 +123,7 @@ def test_native_interpretation_preflight_cancels_whole_batch_and_skips_timelines
     if not compiler:
         raise unittest.SkipTest("C++ compiler not installed")
     body = function((GUI / "src/popupmenu.cpp").read_text(), "void gPopUpMenu::OnPopUpSaveEvidence(")
-    preflight = body[body.index("std::vector< int > interpretations"):body.index("// Create a private staging directory")]
+    preflight = body[body.index("std::vector< int > interpretations"):body.index("// Resolve destination hint")]
     with tempfile.TemporaryDirectory(prefix="pa-vault-choice-", dir=os.environ.get("TMPDIR")) as folder:
         cpp = Path(folder) / "choices.cpp"
         cpp.write_text(r'''
@@ -364,6 +364,7 @@ def test_native_wx_argv_keeps_hostile_values_literal_and_propagates_exit_status(
         'wxFileName tracePath(wxString::FromUTF8("/trace path/trace λ.prv"));\n'
         'wxString dataPath=wxString::FromUTF8(' + json.dumps(str(numerical_path), ensure_ascii=False) + ');\n'
         'wxString vault=wxT("vault path"), analysis=wxT("analysis-chosen"), title=wxT("Evidence");\n'
+        'wxString hint=wxT("hint-chosen"), group=wxT("group-chosen"), legendPath=wxT("view.legend.json");\n'
         'wxString cfgPath=wxT("view.cfg"), imagePath=wxT("view.png");\n'
         'std::vector<std::vector<wxString>> commands;\n'
         'for(bool timelineView : {false,true}) {' + production_command + '\n'
@@ -380,6 +381,9 @@ def test_native_wx_argv_keeps_hostile_values_literal_and_propagates_exit_status(
                      'p=Path(os.environ["ARGV_LOG"]); calls=json.loads(p.read_text()) if p.exists() else []\n'
                      'a=sys.argv[1:]\n'
                      'assert a[a.index("--analysis")+1]=="analysis-chosen", "every capture pins destination"\n'
+                     'assert a[a.index("--hint-id")+1]=="hint-chosen", "every view pins the same hint strictly"\n'
+                     'assert a[a.index("--group-id")+1]=="group-chosen", "append cannot move evidence"\n'
+                     'assert "--hint" not in a and "--group" not in a, "confirmed IDs must never become titles"\n'
                      'if not calls:\n'
                      ' assert "--evidence" not in a, "first call must create"\n'
                      'else:\n'
@@ -444,7 +448,7 @@ def test_native_analysis_preflight_maps_real_cli_and_cancel_creates_no_exports()
     cli = Path(os.environ.get("PA_VAULT_BIN", ROOT / "build/pa-vault")).resolve()
     assert cli.exists(), "Build pa-vault before running the real analysis protocol test"
     source = (GUI / "src/popupmenu.cpp").read_text()
-    helpers = source[source.index("static wxString evidenceIdFromCaptureOutput("):source.index("void gPopUpMenu::OnPopUpSaveEvidence(")]
+    helpers = source[source.index("static wxString evidenceIdFromCaptureOutput("):source.index("struct EvidenceHierarchyChoice")]
     body = function(source, "void gPopUpMenu::OnPopUpSaveEvidence(")
     preflight = body[body.index("// Resolve the destination analysis"):body.index("// Interpretation is analyst intent")]
     with tempfile.TemporaryDirectory(prefix="pa-vault-analysis-", dir=os.environ.get("TMPDIR")) as folder:
@@ -563,6 +567,20 @@ int main(int argc,char **argv){
             assert result == "|1|0", (overrides, result)
             assert not (vault / "exports").exists()
         assert not (root / "BAD").exists()
+
+
+def test_capture_pins_hint_and_group_before_export_for_every_view():
+    body = function((GUI / "src/popupmenu.cpp").read_text(), "void gPopUpMenu::OnPopUpSaveEvidence(")
+    assert 'selectEvidenceHierarchy( parent, analysis,' in body
+    assert body.index('selectEvidenceHierarchy(') < body.index('CreateTempFileName')
+    assert 'wxT( "--hint-id" ), hint, wxT( "--group-id" ), group' in body
+    assert 'wxT( "--hint" )' not in body
+    assert 'wxT( "--group" )' not in body
+    helper = (GUI / "src/popupmenu.cpp").read_text()
+    helper = helper[helper.index('static bool selectEvidenceHierarchy('):helper.index('static TScaleImageType evidenceScaleType')]
+    assert 'wxT( "--hint-id" ), parentHint' in helper
+    assert 'wxT( "--hint" ), viewName' not in body
+    assert 'views.size() > 1 ? title' not in body
 
 
 def test_first_import_reads_created_id_then_appends_subsequent_views():

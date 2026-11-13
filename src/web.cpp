@@ -143,6 +143,7 @@ static void handle(int fd){
     auto q=target.find('?');auto path=target.substr(0,q);Params p=q==std::string::npos?Params{}:params(target.substr(q+1));
     if(method=="GET"){
         if(path=="/api/open-paraver")throw Error(405,"Open in Paraver requires POST");
+        if(path=="/api/move")throw Error(405,"Move requires POST");
         if(path=="/"){reply(fd,200,html,"text/html; charset=utf-8");return;}
         if(path=="/api/session"){reply(fd,200,json{{"token",token}}.dump());return;}
         if(path=="/api/analyses"){allow(p,{});reply(fd,200,run({"list","--type","analysis"}).dump());return;}
@@ -191,6 +192,12 @@ static void handle(int fd){
             std::vector<std::string>a=create?std::vector<std::string>{"recommendation","create"}:std::vector<std::string>{remove?"delete":"edit",id(p),"--type","recommendation"};
             if(!create&&!remove&&!p.count("title")&&!p.count("notes")&&!p.count("evidences"))throw Error(400,"No changes supplied");
             for(const auto& field:p){if(field.first!="id"&&field.first!="analysis")a.insert(a.end(),{"--"+field.first,field.second});}
+            scope(a,p);reply(fd,200,run(a).dump());return;
+        }
+        if(path=="/api/move"){
+            allow(p,{"id","group","hint","analysis"});
+            std::vector<std::string>a{"move",id(p),"--group",checked_id(required(p,"group"))};
+            if(p.count("hint"))a.insert(a.end(),{"--hint",checked_id(p.at("hint"))});
             scope(a,p);reply(fd,200,run(a).dump());return;
         }
         if(path=="/api/edit"){

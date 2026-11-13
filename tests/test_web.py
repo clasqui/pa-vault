@@ -132,6 +132,108 @@ print(json.dumps(out))
         for route in ['/api/analyses?command=x','/api/analysis-current?id=x','/api/list?bad=x','/api/show?id=e1&bad=x','/api/recommendations?analysis=--vault']:
             self.assertEqual(self.req(route)[0],400,route)
 
+    def test_move_security_and_allowlist(self):
+        token=json.loads(self.req('/api/session')[1])['token']
+        valid={'Origin':f'http://127.0.0.1:{self.port}','X-CSRF-Token':token,'Content-Type':'application/x-www-form-urlencoded'}
+        body='id=e1&group=g1&analysis=a1'
+        self.assertEqual(self.req('/api/move?'+body)[0],405)
+        for headers in [{}, {**valid,'X-CSRF-Token':'wrong'}, {**valid,'Origin':'http://evil.example'},
+                        {k:v for k,v in valid.items() if k!='Origin'}, {**valid,'Sec-Fetch-Site':'cross-site'}]:
+            self.assertEqual(self.req('/api/move','POST',body,headers)[0],403)
+        for fields in [{'id':'e1'}, {'group':'g1'}, {'id':'e1','group':'g1','title':'never create'},
+                       *({'id':'e1','group':'g1',key:value} for key in ['id','group','hint','analysis']
+                         for value in ['', '--vault', '../x', 'x\n', 'x'*201])]:
+            self.assertEqual(self.req('/api/move','POST',urlencode(fields),valid)[0],400,fields)
+        self.assertEqual(self.req('/api/move','POST',body+'&group=g2',valid)[0],400)
+        self.assertEqual(self.req('/api/move?analysis=a2','POST',body,valid)[0],400)
+        self.assertEqual(self.req('/api/move','POST',body,{**valid,'Content-Type':'application/json'})[0],400)
+
+    @unittest.skipUnless(CORE.exists(), 'build core CLI to run real integration')
+    def test_real_core_move_explicit_destinations_and_scope(self):
+        with tempfile.TemporaryDirectory(prefix='pa-web-move-',dir=os.environ.get('TMPDIR')) as tmp:
+            root=Path(tmp);vault=root/'vault'
+            def command(*args):
+                p=subprocess.run([str(CORE),'--vault',str(vault),*map(str,args)],capture_output=True,text=True)
+                self.assertEqual(p.returncode,0,p.stderr);return json.loads(p.stdout)
+            first=command('analysis','create','--title','First')
+            trace=root/'trace.prv';trace.write_text('fixture');cfg=root/'view.cfg';cfg.write_text('fixture')
+            def capture(a,h,g):
+                return command('capture','--analysis',a['id'],'--title','Finding','--hint',h,'--group',g,'--trace',trace,'--cfg',cfg)
+            original=capture(first,'Source','Old');dest=capture(first,'Destination','New')
+            second=command('analysis','create','--title','Second');foreign=capture(second,'Destination','New')
+            p=subprocess.Popen([str(self.binary),'--vault',str(vault),'--cli',str(CORE),'--port','0'],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,cwd=ROOT)
+            old=self.port
+            try:
+                ready,_,_=select.select([p.stdout],[],[],8);self.assertTrue(ready)
+                self.port=int(p.stdout.readline().strip().rsplit(':',1)[1].rstrip('/'))
+                token=json.loads(self.req('/api/session')[1])['token']
+                headers={'Origin':f'http://127.0.0.1:{self.port}','X-CSRF-Token':token,'Content-Type':'application/x-www-form-urlencoded'}
+                groups=command('list','--type','group','--analysis',first['id'])
+                hint=next(g['hint_id'] for g in groups if g['id']==dest['group_id'])
+                fields={'id':original['id'],'group':dest['group_id'],'hint':hint,'analysis':first['id']}
+                status,body,_=self.req('/api/move','POST',urlencode(fields),headers)
+                self.assertEqual(status,200,body)
+                moved=json.loads(body);self.assertEqual(moved['group_id'],dest['group_id']);self.assertEqual(moved['views'],original['views'])
+                self.assertEqual(command('show',original['id'],'--analysis',first['id']),moved)
+                for changes in [{'analysis':second['id']},{'group':foreign['group_id']},{'group':'New'}, {'hint':foreign.get('hint_id','missing')}, {'hint':'Destination'}]:
+                    before=command('history',original['id'],'--analysis',first['id'])
+                    status,body,_=self.req('/api/move','POST',urlencode({**fields,**changes}),headers)
+                    self.assertEqual(status,422,body)
+                    self.assertEqual(command('show',original['id'],'--analysis',first['id']),moved)
+                    self.assertEqual(command('history',original['id'],'--analysis',first['id']),before)
+                fields.pop('hint');fields['group']=original['group_id']
+                status,body,_=self.req('/api/move','POST',urlencode(fields),headers)
+                self.assertEqual(status,200,body);self.assertEqual(json.loads(body)['group_id'],original['group_id'])
+                self.assertEqual(command('list','--type','group','--analysis',first['id']),groups)
+                self.assertEqual(command('analysis','current')['id'],second['id'])
+            finally:
+                self.port=old;p.terminate();p.communicate(timeout=5)
+
+    @unittest.skipUnless(shutil.which('node'), 'Node needed for production DOM execution')
+    def test_move_dom_destination_dirty_confirmation_and_refresh(self):
+        from test_ui_layout import HARNESS
+        script=(ROOT/'web/index.html').read_text().split('<script nonce="__TOKEN__">')[1].split('</script>')[0].split("$('#searchForm').onsubmit")[0]
+        checks=r'''
+(async()=>{
+analysis={id:'a1',title:'Study'};
+hints=[{id:'h1',title:'Source'},{id:'h2',title:'Destination'},{id:'empty',title:'Empty'},{id:'foreign',analysis_id:'a2',title:'Foreign'}];
+groups=[{id:'g1',hint_id:'h1',title:'Old'},{id:'g2',hint_id:'h2',title:'New'},{id:'foreign-g',hint_id:'h2',analysis_id:'a2',title:'Foreign'}];
+const original={id:'e1',analysis_id:'a1',group_id:'g1',title:'Finding',views:[]};evidence=allEvidence=[original];renderEvidence(original);
+const panel=walk(nodes['#main']).find(n=>n.className==='move-evidence');assert.ok(panel,'Move evidence action missing');
+const hint=walk(panel).find(n=>n.id==='move-hint'),group=walk(panel).find(n=>n.id==='move-group');
+const submit=walk(panel).find(n=>n.tagName==='button'&&n.type==='submit'),form=walk(panel).find(n=>n.tagName==='form');
+assert.equal(hint.value,'h1');assert.equal(group.value,'g1');assert.ok(submit.disabled,'same destination is a no-op');
+assert.ok(!walk(hint).some(n=>n.value==='foreign'));
+hint.value='empty';hint.onchange();assert.ok(submit.disabled);assert.ok(panel.textContent.includes('No groups in this hint'));assert.equal(walk(group).filter(n=>n.tagName==='option'&&n.value).length,0);
+hint.value='h2';hint.onchange();assert.deepEqual(walk(group).filter(n=>n.tagName==='option'&&n.value).map(n=>n.value),['g2']);
+group.value='g2';group.onchange();assert.equal(submit.disabled,false);
+const title=document.querySelector('#title');title.value='Unsaved title';walk(nodes['#main']).find(n=>n.id==='editor').oninput();
+let calls=[],finish;global.fetch=(path,options)=>{calls.push({path,options});return new Promise(resolve=>finish=resolve)};
+let confirmations=0;global.confirm=message=>{confirmations++;assert.ok(message.includes('Discard unsaved'));return false};
+await form.onsubmit({preventDefault(){}});assert.equal(calls.length,0);assert.equal(title.value,'Unsaved title');assert.equal(dirty,true);
+global.confirm=()=>true;const pending=form.onsubmit({preventDefault(){}});assert.equal(submit.disabled,true);await form.onsubmit({preventDefault(){}});assert.equal(calls.length,1,'duplicate move sent');
+assert.equal(calls[0].path,'/api/move');assert.deepEqual(Object.fromEntries(new URLSearchParams(calls[0].options.body)),{id:'e1',group:'g2',hint:'h2',analysis:'a1'});
+finish({ok:false,json:async()=>({error:'Destination disappeared'})});await pending;assert.equal(dirty,true);assert.equal(title.value,'Unsaved title');assert.equal(submit.disabled,false);assert.ok(nodes['#globalStatus'].textContent.includes('Destination disappeared'));
+const moved={...original,group_id:'g2'};global.fetch=async(path,options)=>{
+ calls.push({path,options});return {ok:true,json:async()=>path==='/api/move'?moved:path.includes('type=hint')?hints:path.includes('type=group')?groups:[moved]};
+};await form.onsubmit({preventDefault(){}});assert.equal(selected.group_id,'g2');assert.equal(dirty,false);
+assert.ok(walk(nodes['#main']).find(n=>n.className==='crumb').textContent.includes('Destination / New'));
+assert.equal(allEvidence[0].group_id,'g2');assert.equal(evidence[0].group_id,'g2');
+showLibrary();assert.ok(nodes['#main'].textContent.includes('Destination'));assert.ok(nodes['#main'].textContent.includes('New'));
+// A response from the old inspector must not replace a newer scope/selection.
+renderEvidence(moved);const stalePanel=walk(nodes['#main']).find(n=>n.className==='move-evidence');
+const staleHint=walk(stalePanel).find(n=>n.id==='move-hint'),staleGroup=walk(stalePanel).find(n=>n.id==='move-group');
+staleHint.value='h1';staleHint.onchange();staleGroup.value='g1';staleGroup.onchange();
+let resolveMove;global.fetch=()=>new Promise(resolve=>resolveMove=resolve);
+const stalePending=walk(stalePanel).find(n=>n.tagName==='form').onsubmit({preventDefault(){}});
+scopeVersion++;selected=null;nodes['#main'].replaceChildren(make('p','New scope'));
+resolveMove({ok:true,json:async()=>original});await stalePending;
+assert.equal(selected,null);assert.equal(nodes['#main'].textContent,'New scope');assert.equal(busy,false);
+})().catch(err=>{console.error(err);process.exitCode=1});
+'''
+        result=subprocess.run(['node'],input=HARNESS+script+checks,text=True,capture_output=True)
+        self.assertEqual(result.returncode,0,result.stderr)
+
     def test_existing_routes_forward_explicit_scope(self):
         token=json.loads(self.req('/api/session')[1])['token']
         headers={'Origin':f'http://127.0.0.1:{self.port}','X-CSRF-Token':token,'Content-Type':'application/x-www-form-urlencoded'}

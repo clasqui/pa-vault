@@ -10,9 +10,10 @@ Time Sync file format.
 Each selected view invokes the following **argument vector**, not a shell:
 
 ```text
-pa-vault --vault DIRECTORY capture --title TITLE --trace ABSOLUTE_TRACE
+pa-vault --vault DIRECTORY capture --analysis ANALYSIS_ID
+  --title TITLE --trace ABSOLUTE_TRACE
   --cfg ABSOLUTE_CFG --artifact ABSOLUTE_IMAGE --kind timeline|histogram
-  --hint ORIGINAL_WINDOW_TITLE [--group TITLE] [--evidence EXISTING_ID]
+  --hint-id HINT_ID --group-id GROUP_ID [--evidence EXISTING_ID]
   # Histogram only:
   --data ABSOLUTE_TABLE_CSV --result table|scalar --label "ORIGINAL_WINDOW_TITLE [TRACE_FILENAME]"
   [--presentation table|histogram]  # mandatory for table, absent for scalar
@@ -27,8 +28,9 @@ pa-vault --vault DIRECTORY capture --title TITLE --trace ABSOLUTE_TRACE
   views with `--evidence RETURNED_ID`. An invented ID is never passed. Nested
   view IDs, escaped strings and notes are skipped when reading the top-level ID.
 - Each view has its own CFG and image. All commands for a selection use the same
-  title and evidence ID. `--hint` is that view's unmodified original title.
-  More than one selected view also receives `--group TITLE`.
+  title, explicit analysis/hint/group IDs, and evidence ID. Window titles label
+  views; they never implicitly choose a hint, and a multi-view capture title does
+  not implicitly create a behavior group.
 - The image suffix and encoding follow the existing timeline/histogram save
   preference; do not assume PNG.
 - Return zero only after the CFG, image and (for a histogram) numerical table
@@ -38,6 +40,47 @@ pa-vault --vault DIRECTORY capture --title TITLE --trace ABSOLUTE_TRACE
 - No shell quoting is applied: the `wxExecute(const wxChar *const *argv, ...)`
   overload passes literal arguments. Quotes, whitespace, Unicode, newlines,
   dollar signs, and shell metacharacters are not interpreted.
+
+## Explicit destination preflight
+
+The analysis dialog is confirmed before export. It runs `analysis current`
+before `list --type analysis`, so a fresh vault's lazily created default is
+included. The current analysis is preselected but requires OK. Choosing another
+analysis never runs `analysis use` and does not change the global active scope.
+
+After numerical interpretations, the reusable native hierarchy selector lists
+hints and groups with `--analysis ANALYSIS_ID`. Each dialog offers existing
+`Title [ID]` rows and a final **Create new …** row. Only groups owned by the
+selected hint are offered. Repeated titles remain distinct choices by ID;
+malformed, duplicate-ID, foreign-analysis, or orphan-parent records abort before
+export. Existing `Unsorted` / `Ungrouped` rows are suggested when present;
+otherwise **Create new …** is preselected. A new title dialog is required and
+suggests `Unsorted` for a hint or `Ungrouped` for a behavior/effect group, matching
+CLI defaults. Blank/whitespace-only titles abort. OK is always required; no
+negative selection is passed to wxWidgets.
+
+Both hint and group choices must be confirmed before any hierarchy creation.
+Canceling either chooser or new-title dialog leaves the hierarchy unchanged and
+creates no staging/export files. New records use explicit scoped `hint create`
+and `group create --hint-id HINT_ID`; returned IDs are independently read back and
+validated before staging. A CLI failure during creation can retain a successfully
+created empty parent; this is not a transactional two-record operation. No asset
+export or evidence import starts after a failed destination preflight.
+
+Every imported view, including appended views, receives the exact same confirmed
+`--analysis`, `--hint-id`, and `--group-id` IDs. The ID-only flags require existing
+same-analysis destinations and never fall back to titles or recreate deleted
+parents. They conflict with matching legacy `--hint`/`--group` options. Group
+creation likewise uses strict `--hint-id`, so deleting the selected hint before
+creation aborts rather than recreating it. Appending is not an implicit move:
+existing evidence must retain its hierarchy, and an explicitly different
+hierarchy must be rejected by the importer rather than reparented. All explicit
+append destinations, including legacy title/ID options, are validated inside the
+capture write transaction before object staging, without creating parents. If
+evidence moves between batch imports, the next stale import fails and preserves
+the moved evidence, prior views, history, and assets. Native Save
+evidence creates a new evidence and only appends the other selected views to its
+returned ID; it does not offer an unrelated existing evidence picker.
 
 ## Grouping and consistency
 
@@ -187,6 +230,21 @@ exercise the exact production stream setup for significant-digit round-trips
 opening and late `/dev/full` write failure. These are stream/protocol tests with
 an authored metadata fixture, not execution of a live GUI histogram. The wx test uses
 `wx-config`, or `PA_VAULT_WX_CXXFLAGS` and `PA_VAULT_WX_LIBS` when set.
+
+The destination extension adds `tests/test_native_evidence_destination.py`:
+it compiles the production hierarchy selector and drives **real**
+`wxSingleChoiceDialog` / `wxTextEntryDialog` modals with a wx timer on a private
+Xvfb display, using a private HOME and the real CLI. It verifies the empty
+hierarchy's explicit default creation, existing duplicate-name choices with
+parent-filtered groups, new titles containing Unicode/metacharacters, cancellation
+at both levels, invalid ownership rejection, and independent CLI read-back.
+Set `PA_VAULT_WX_CONFIG`, `PA_VAULT_WX_PREFIX`, `PA_VAULT_XVFB`, and
+`PA_VAULT_BIN` for a private SDK/CLI. The integration suite additionally checks
+that both imports carry identical explicit destination IDs. These are actual
+native modal/helper and process-protocol tests, not a new end-to-end capture
+verification. The changed `popupmenu.cpp` TU and a relinked GUI were built in the
+isolated destination worktree; full Save-evidence capture with the new dialogs
+remains a separate verification gate.
 
 The complete patched GUI and matching kernel/API/renderer are now built into
 `build-custom/install`, using a private Boost/wxWidgets/SDL SDK extracted under
