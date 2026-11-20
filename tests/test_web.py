@@ -22,6 +22,8 @@ class WebTests(unittest.TestCase):
         bootstrap = html[html.rfind('(async()=>'):].split('</script>')[0]
         harness = r'''
 let session, analyses, analysis, current = null;
+const location = {hash:''};
+function setRoute() {}
 async function api(path) {
   if (path === '/api/session') return {token:'test'};
   if (path === '/api/analyses') return current ? [current] : [];

@@ -101,7 +101,7 @@ def main():
             traces.append(destination)
             if letter == 'a':
                 histogram = table
-        template = (ROOT / 'wxparaver-4.12-carm/src/paraver-cfgs/CUDA/cuda_kernel.cfg').read_text()
+        template = (ROOT / 'wxparaver-4.12.0/src/paraver-cfgs/CUDA/cuda_kernel.cfg').read_text()
         template = template.replace('CUDA kernel execution', 'Transfer direction').replace('CUDA kernel', 'Transfer direction').replace('63000006', '63000001')
         analysis = cli('analysis', 'create', '--title', 'Native reopen verification', '--code-name', 'Authored transfer fixtures')
         evidence = None

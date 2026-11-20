@@ -28,7 +28,7 @@ class RealParamedir(unittest.TestCase):
             trace.with_suffix('.pcf').write_text('DEFAULT_OPTIONS\n\nLEVEL THREAD\nUNITS NANOSEC\n'
                                                 '\nEVENT_TYPE\n0 63000006 CUDA kernel execution\n'
                                                 'VALUES\n0 End\n14 Test kernel\n')
-            cfg = ROOT / 'wxparaver-4.12-carm/src/paraver-cfgs/CUDA/cuda_kernel.cfg'
+            cfg = ROOT / 'wxparaver-4.12.0/src/paraver-cfgs/CUDA/cuda_kernel.cfg'
             vault = root / 'vault'
 
             def cli(*args):

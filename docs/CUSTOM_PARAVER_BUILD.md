@@ -26,6 +26,11 @@ In the patched GUI, right-click the timeline or histogram and select
 table, interval histogram, or single-value interpretation. The initial placeholder
 is not a default interpretation and does not save evidence if left unchanged.
 
+To append views, choose **Run → Add views to existing evidence…**, confirm the
+analysis, and select the existing evidence by title/ID and placement. Its title
+and hierarchy are retained. The same numerical interpretation step applies.
+See [append capture](EVIDENCE_APPEND.md).
+
 ## Incremental rebuild
 
 ```sh

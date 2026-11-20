@@ -144,6 +144,7 @@ static void handle(int fd){
     if(method=="GET"){
         if(path=="/api/open-paraver")throw Error(405,"Open in Paraver requires POST");
         if(path=="/api/move")throw Error(405,"Move requires POST");
+        if(path=="/api/link"||path=="/api/unlink")throw Error(405,"Evidence links require POST");
         if(path=="/"){reply(fd,200,html,"text/html; charset=utf-8");return;}
         if(path=="/api/session"){reply(fd,200,json{{"token",token}}.dump());return;}
         if(path=="/api/analyses"){allow(p,{});reply(fd,200,run({"list","--type","analysis"}).dump());return;}
@@ -192,6 +193,15 @@ static void handle(int fd){
             std::vector<std::string>a=create?std::vector<std::string>{"recommendation","create"}:std::vector<std::string>{remove?"delete":"edit",id(p),"--type","recommendation"};
             if(!create&&!remove&&!p.count("title")&&!p.count("notes")&&!p.count("evidences"))throw Error(400,"No changes supplied");
             for(const auto& field:p){if(field.first!="id"&&field.first!="analysis")a.insert(a.end(),{"--"+field.first,field.second});}
+            scope(a,p);reply(fd,200,run(a).dump());return;
+        }
+        if(path=="/api/link"||path=="/api/unlink"){
+            allow(p,{"id","to","analysis"});
+            for(const auto& field:p){
+                const auto value=checked_id(field.second);
+                if(value.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")!=std::string::npos)throw Error(400,"Invalid "+field.first+" ID");
+            }
+            std::vector<std::string>a{path.substr(5),id(p),"--to",checked_id(required(p,"to"))};
             scope(a,p);reply(fd,200,run(a).dump());return;
         }
         if(path=="/api/move"){

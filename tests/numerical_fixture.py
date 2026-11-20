@@ -24,7 +24,7 @@ def make_transfer_fixture(directory, *, factor=1, scalar=False):
         'EVENT_TYPE\n0 63000001 Transfer direction\nVALUES\n0 End\n'
         '1 Device-to-host\n2 Host-to-device\n\n'
         'EVENT_TYPE\n0 63000002 Transfer bytes\n')
-    template = (ROOT / 'wxparaver-4.12-carm/src/paraver-cfgs/CUDA/cuda_kernel.cfg').read_text()
+    template = (ROOT / 'wxparaver-4.12.0/src/paraver-cfgs/CUDA/cuda_kernel.cfg').read_text()
     prefix, timeline = template.split('################################################################################', 1)
     timeline = '################################################################################' + timeline
     control = (timeline.replace('CUDA kernel execution', 'Transfer direction')

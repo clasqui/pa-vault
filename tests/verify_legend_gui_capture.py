@@ -49,7 +49,7 @@ def main():
         os.close(rd)
         assert run([ROOT / 'build-custom/verification/profile-setup'], env).returncode == 0
         trace, histogram = make_transfer_fixture(out / 'authored-transfer')
-        template = (ROOT / 'wxparaver-4.12-carm/src/paraver-cfgs/CUDA/cuda_kernel.cfg').read_text()
+        template = (ROOT / 'wxparaver-4.12.0/src/paraver-cfgs/CUDA/cuda_kernel.cfg').read_text()
         timeline = out / 'timeline.cfg'
         timeline.write_text(template.replace('CUDA kernel execution', 'Transfer direction').replace('CUDA kernel', 'Transfer direction').replace('63000006', '63000001'))
         analysis = run([ROOT / 'build/pa-vault', '--vault', out / 'vault', 'analysis', 'create', '--title', 'Disposable native legend acceptance', '--code-name', 'Authored transfer fixture'], env)

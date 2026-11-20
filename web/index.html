@@ -21,9 +21,11 @@ main{padding:22px 28px;max-width:1400px;width:100%;min-width:0}.empty{margin:35p
 .analysis-bar{display:flex;align-items:end;gap:10px;padding:10px 22px;border-bottom:1px solid var(--line);background:var(--surface);flex-wrap:wrap}.analysis-bar label{margin:0;min-width:220px}.analysis-bar select{margin-top:4px}.recommendation-links label{display:flex;align-items:center;gap:8px}.recommendation-links input{width:auto}.analysis-editor{display:grid;gap:12px;max-width:700px}.recommendation{border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:14px;margin:10px 0}.recommendation button{margin:4px 5px 0 0}.recommendation textarea{min-height:80px}
 .cfg-metadata{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:12px}.cfg-metadata h4{font-size:12px;margin:0 0 4px}.cfg-metadata p{margin:4px 0}.cfg-fields{display:grid;grid-template-columns:minmax(90px,130px) minmax(0,1fr);gap:4px 12px;margin:10px 0;line-height:1.5}.cfg-fields dt{color:var(--muted)}.cfg-fields dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.cfg-candidate+.cfg-candidate{border-top:1px solid var(--line);margin-top:8px;padding-top:4px}
 .view-legend{margin:14px 0;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#fafcfc;min-width:0}.view-legend h4{font-size:12px;text-transform:uppercase;letter-spacing:.7px;margin:0 0 12px;color:var(--muted)}.legend-group+.legend-group{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.legend-group h5{font-size:14px;margin:0 0 3px;font-weight:600;overflow-wrap:anywhere}.legend-ramp{height:18px;border:1px solid #bcc7ce;border-radius:5px;margin-top:12px}.legend-bounds{display:flex;justify-content:space-between;gap:15px;margin:5px 0 10px;font-size:11px;color:var(--muted);overflow-wrap:anywhere}.legend-entries{list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:4px 18px;max-height:245px;overflow:auto}.legend-entry{display:grid;grid-template-columns:14px minmax(28px,max-content) minmax(0,1fr);align-items:baseline;gap:9px;padding:4px 0;line-height:1.4;font-size:12px;overflow-wrap:anywhere}.legend-entry[hidden]{display:none}.legend-entry code{font-size:11px;color:var(--muted);max-width:130px;overflow-wrap:anywhere}.legend-swatch{display:inline-block;width:13px;height:13px;align-self:center;border:1px solid #b1bcc5;border-radius:3px}.legend-search{margin-top:10px;max-width:320px;font-size:12px}.view-legend>a{font-size:11px}.legend-group details{margin:8px 0}
+.connection-viewport{width:100%;max-width:100%;min-width:0;max-height:560px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:8px;background:#fafcfc;margin:16px 0}.connection-viewport:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.connection-graph{display:block;max-width:none}.connection-arrow{fill:none;stroke:#176b66;stroke-width:2;opacity:.85}.connection-vertex{cursor:pointer}.connection-vertex rect{fill:var(--surface);stroke:#8eb8b2;stroke-width:1.5}.connection-vertex:hover rect,.connection-vertex:focus rect{fill:var(--tint);stroke:var(--accent);stroke-width:3}.connection-vertex:focus{outline:none}.connection-label{fill:var(--ink);font-size:13px;font-weight:600}.connection-count{fill:var(--muted);font-size:11px}
+.connection-node{border:1px solid var(--line);border-radius:6px;padding:12px;margin:10px 0;background:var(--surface);overflow-wrap:anywhere}.connection-node>code{display:block}.connection-edge{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;padding-left:16px}.connection-node>p{margin:7px 0}#connectionForm{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:14px}#connectionForm label{min-width:min(100%,260px);max-width:100%;margin:0}#evidencePermalink{align-self:center;font-size:12px}
 </style></head><body>
 <header><div class="brand">▧ PA Vault <span>Performance evidence workspace</span></div><div class="local">● LOOPBACK / LOCAL SESSION</div></header>
-<section aria-label="Analysis workspace" class="analysis-bar"><label>Analysis<select id="analysisSelect" aria-label="Selected analysis"></select></label><button id="evidenceLibrary">Evidence</button><button id="analysisOverview">Overview & recommendations</button><button id="analysisNew">Create analysis</button></section>
+<section aria-label="Analysis workspace" class="analysis-bar"><label>Analysis<select id="analysisSelect" aria-label="Selected analysis"></select></label><button id="evidenceLibrary">Evidence</button><button id="connectionsView">Connections</button><button id="analysisOverview">Overview & recommendations</button><button id="analysisNew">Create analysis</button></section>
 <div id="globalStatus" class="status" role="status" aria-live="polite"></div>
 <div class="layout"><aside>
 <div class="overline">Hints & groups</div>
@@ -80,7 +82,110 @@ function renderList(){
   if(libraryVisible)renderEvidenceStack(rows);
 }
 function renderLibrary(){libraryVisible=true;selected=null;dirty=false;openVersion++;renderList()}
-function showLibrary(){if(!busy&&canLeave()){renderLibrary();notice('')}}
+// Spatial graph and detailed adjacency list each render evidence once; neither recurses.
+function connectionGraph(rows){
+  const shape=(tag,attrs={},text)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));if(text!==undefined)node.textContent=text;return node};
+  const ordered=[...rows].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),radius=ordered.length>1?Math.max(240,ordered.length*270/(2*Math.PI)):0;
+  const width=Math.ceil(radius*2+320),height=Math.ceil(radius*1.3+180),cx=width/2,cy=height/2;
+  const viewport=make('div',undefined,'connection-viewport');viewport.setAttribute('role','region');viewport.setAttribute('aria-label','Evidence graph; scroll to explore');viewport.setAttribute('tabindex','0');
+  const svg=shape('svg',{viewBox:`0 0 ${width} ${height}`,width,height,role:'group','aria-label':'Directed evidence graph',class:'connection-graph'});
+  svg.append(shape('title',{},'Evidence connections'),shape('desc',{},'Arrows point from source to destination. Click a finding or focus it and press Enter or Space to inspect it. Full labels and links follow in the detailed list.'));
+  const defs=shape('defs'),marker=shape('marker',{id:'connection-arrowhead',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:8,markerHeight:8,orient:'auto',markerUnits:'userSpaceOnUse'});
+  marker.append(shape('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'#176b66'}));defs.append(marker);svg.append(defs);
+  const positions=new Map(ordered.map((e,i)=>{const angle=-Math.PI/2+i*2*Math.PI/ordered.length;return [e.id,{x:cx+radius*Math.cos(angle),y:cy+radius*.65*Math.sin(angle)}]}));
+  const boundary=(p,dx,dy)=>{const scale=Math.min(116/(Math.abs(dx)||1e-9),36/(Math.abs(dy)||1e-9));return {x:p.x+dx*scale,y:p.y+dy*scale}};
+  for(const source of ordered)for(const id of leadsTo(source)){
+    if(!positions.has(id))continue;
+    const a=positions.get(source.id),b=positions.get(id);let d;
+    if(id===source.id)d=`M ${a.x+80} ${a.y-36} C ${a.x+170} ${a.y-120}, ${a.x-170} ${a.y-120}, ${a.x-80} ${a.y-36}`;
+    else{
+      const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy),offset=32;
+      const control={x:(a.x+b.x)/2-dy/length*offset,y:(a.y+b.y)/2+dx/length*offset};
+      const start=boundary(a,control.x-a.x,control.y-a.y),end=boundary(b,control.x-b.x,control.y-b.y);
+      d=`M ${start.x} ${start.y} Q ${control.x} ${control.y} ${end.x} ${end.y}`;
+    }
+    const edge=shape('path',{d,class:'connection-arrow','data-source':source.id,'data-target':id,'marker-end':'url(#connection-arrowhead)'});
+    edge.append(shape('title',{},(source.title||source.id)+' → '+(ordered.find(e=>e.id===id).title||id)));svg.append(edge);
+  }
+  for(const e of ordered){
+    const p=positions.get(e.id),label=e.title||e.id,incoming=ordered.filter(source=>leadsTo(source).includes(e.id)).length,outgoing=leadsTo(e).length;
+    const node=shape('g',{class:'connection-vertex',transform:`translate(${p.x} ${p.y})`,role:'button',tabindex:'0','data-evidence-id':e.id,'aria-label':label+' · '+incoming+' incoming, '+outgoing+' outgoing · Open evidence'});
+    node.append(shape('title',{},label+' · '+e.id),shape('rect',{x:-116,y:-36,width:232,height:72,rx:9}),shape('text',{x:0,y:-3,'text-anchor':'middle',class:'connection-label'},label.length>27?label.slice(0,26)+'…':label),shape('text',{x:0,y:19,'text-anchor':'middle',class:'connection-count'},incoming+' in · '+outgoing+' out'));
+    node.onclick=()=>openEvidence(e.id).catch(reportError);node.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();node.onclick()}};svg.append(node);
+  }
+  viewport.append(svg);return viewport;
+}
+function connectionRows(){return allEvidence.filter(e=>!e.analysis_id||e.analysis_id===analysis?.id)}
+function leadsTo(e){return Array.isArray(e.leads_to)?[...new Set(e.leads_to)]:[]}
+function evidenceButton(e){const b=make('button',e.title||e.id);b.type='button';b.onclick=()=>openEvidence(e.id).catch(reportError);return b}
+function showConnections(){if(busy||!canLeave())return;renderConnections();setRoute('connections')}
+function renderConnections(){
+  libraryVisible=false;selected=null;dirty=false;openVersion++;renderList();
+  const main=$('#main'),rows=connectionRows(),byId=new Map(rows.map(e=>[e.id,e]));
+  main.replaceChildren(make('h1','Connections'),make('p','Directed evidence links · each finding appears once, including unlinked evidence. Arrows lead from source to destination. Cycles and multiple parents are allowed. Search and hierarchy filters do not hide this graph.','hint'));
+  if(rows.length)main.append(connectionGraph(rows),make('p','Scroll the graph to explore. Tab to a finding and press Enter or Space to open it. Full labels and destinations are in the detailed list below.','hint'),make('h2','Connection details'));
+  for(const e of rows){
+    const card=make('article',undefined,'connection-node');card.append(evidenceButton(e),make('code',e.id,'path'));
+    const incoming=rows.filter(source=>leadsTo(source).includes(e.id));
+    const outgoing=leadsTo(e);
+    card.append(make('p',incoming.length+' incoming · '+outgoing.length+' outgoing','hint'));
+    for(const id of outgoing){const edge=make('div',undefined,'connection-edge');edge.append(make('span','→ '));if(byId.has(id))edge.append(evidenceButton(byId.get(id)));else edge.append(make('span',id+' · unavailable destination','hint'));card.append(edge)}
+    if(!incoming.length&&!outgoing.length)card.append(make('p','Unlinked evidence','hint'));
+    main.append(card);
+  }
+  if(!rows.length)main.append(make('p','No evidence in this analysis.','hint'));
+}
+function connectionInspector(e,current){
+  const section=make('section',undefined,'section');section.append(make('h2','Evidence connections'));
+  const rows=connectionRows(),outgoing=leadsTo(e),controls=[];
+  const incoming=rows.filter(source=>leadsTo(source).includes(e.id));
+  section.append(make('h3','Incoming'));
+  for(const source of incoming)section.append(evidenceButton(source));
+  if(!incoming.length)section.append(make('p','No incoming links.','hint'));
+  section.append(make('h3','Leads to'));
+  for(const id of outgoing){const row=make('div',undefined,'connection-edge'),target=rows.find(r=>r.id===id);if(target)row.append(evidenceButton(target));else row.append(make('span',id+' · unavailable destination'));
+    const remove=make('button','Remove link to '+(target?.title||id));remove.type='button';remove.onclick=()=>change('/api/unlink',id);controls.push(remove);row.append(remove);section.append(row)}
+  if(!outgoing.length)section.append(make('p','No outgoing links.','hint'));
+  const form=make('form'),label=make('label','Link to evidence in this analysis'),target=make('select'),submit=make('button','Add link');form.id='connectionForm';target.id='connectionTarget';label.htmlFor=target.id;
+  const empty=make('option','Choose destination');empty.value='';target.append(empty);
+  for(const row of rows.filter(row=>row.id!==e.id&&!outgoing.includes(row.id))){const option=make('option',(row.title||row.id)+' · '+row.id);option.value=row.id;target.append(option)}
+  label.append(target);submit.type='submit';submit.disabled=target.children.length<2;controls.push(submit,target);form.append(label,submit);section.append(form);
+  let pending=false;
+  async function change(path,to){
+    if(pending||busy||!current()||!to)return;
+    if(dirty&&!confirm('Discard unsaved changes and update this connection?'))return;
+    pending=true;for(const control of controls)control.disabled=true;
+    try{const result=await api(path,{id:e.id,to});if(!current())return;
+      allEvidence=allEvidence.map(row=>row.id===result.id?result:row);evidence=evidence.map(row=>row.id===result.id?result:row);
+      renderEvidence(result);await refreshComparison(result);if(selected===result)notice('Connection updated.');
+    }catch(err){if(current())reportError(err)}finally{pending=false;for(const control of controls)control.disabled=false}
+  }
+  form.onsubmit=event=>{event.preventDefault();return change('/api/link',target.value)};
+  return section;
+}
+let acceptedRoute='',routeVersion=0;
+function routeHash(view='evidence',id=selected?.id){const fields=new URLSearchParams();if(analysis?.id)fields.set('analysis',analysis.id);if(view==='evidence'&&id)fields.set('evidence',id);else fields.set('view',view);return '#'+fields}
+function setRoute(view='evidence',id=selected?.id,replace=false){routeVersion++;if(typeof history==='undefined'||typeof location==='undefined')return;const hash=routeHash(view,id);if(location.hash!==hash)history[replace?'replaceState':'pushState'](null,'',hash);acceptedRoute=hash}
+function permalinkAction(e,actions){
+  if(typeof location==='undefined')return;
+  const link=make('a','Evidence permalink ↗');link.id='evidencePermalink';const url=new URL(location.href);url.hash=routeHash('evidence',e.id);link.href=url.href;actions.append(link);
+  const copy=make('button','Copy permalink');copy.type='button';copy.onclick=async()=>{try{await navigator.clipboard.writeText(link.href);notice('Permalink copied.')}catch(err){notice('Clipboard unavailable. Use the visible Evidence permalink link.')}};actions.append(copy);
+}
+async function restoreRoute(){
+  const request=++routeVersion,hash=location.hash;
+  if(busy||!canLeave()){if(acceptedRoute)history.replaceState(null,'',acceptedRoute);return}
+  try{
+    const params=new URLSearchParams(hash.slice(1)),aid=params.get('analysis'),id=params.get('evidence'),view=params.get('view')||'library';
+    const valid=value=>value&&value.length<=200&&/^[A-Za-z0-9_-]+$/.test(value)&&!value.startsWith('-');
+    if(!valid(aid)||(id!==null&&!valid(id))||[...params.keys()].some(key=>!['analysis','evidence','view'].includes(key))||[...params.keys()].some(key=>params.getAll(key).length!==1)||(!id&&!['library','connections','overview'].includes(view)))throw Error('Invalid evidence permalink.');
+    const owner=analyses.find(a=>a.id===aid);if(!owner)throw Error('Analysis unavailable: this permalink may have been deleted.');
+    if(analysis?.id!==aid){resetScope();analysis=owner;analysisOptions();await loadAnalysis(()=>request===routeVersion);if(request!==routeVersion)return}
+    if(id){const version=scopeVersion,opening=++openVersion,e=await api('/api/show?id='+encodeURIComponent(id));if(request!==routeVersion||version!==scopeVersion||opening!==openVersion)return;if(e.id!==id||(e.analysis_id&&e.analysis_id!==aid))throw Error('Evidence unavailable in the linked analysis.');renderEvidence(e);await refreshComparison(e)}
+    else if(view==='connections')renderConnections();else if(view==='overview')renderOverview();else renderLibrary();
+    if(request!==routeVersion)return;acceptedRoute=hash;notice('');
+  }catch(err){if(request!==routeVersion||err.name==='AbortError')return;renderLibrary();acceptedRoute=hash;notice('Cannot open permalink: '+err.message,true)}
+}
+function showLibrary(){if(!busy&&canLeave()){renderLibrary();setRoute('library');notice('')}}
 function renderEvidenceStack(rows){
   const main=$('#main');main.replaceChildren();
   const heading=make('div',undefined,'library-heading');heading.append(make('h1',analysis?.title||'Evidence'),make('span',rows.length+' findings','hint'));main.append(heading);
@@ -102,7 +207,7 @@ function renderEvidenceStack(rows){
           for(const v of e.views||[]){
             const image=(v.artifacts||[]).find(a=>/\.(png|jpe?g|gif|webp)$/i.test(a.path||''));
             if(image){const img=make('img');img.src=assetURL(e,image.path);img.alt=(e.title||'Evidence')+' · '+(v.label||v.kind||'view');img.loading='lazy';previews.append(img)}
-            if(v.kind!=='timeline'&&v.numerical?.scalar){const scalar=v.numerical.scalar;previews.append(make('span',(v.label?v.label+': ':'')+(scalar.value_text??String(scalar.value))+' '+(v.unit||scalar.unit||''),'badge'))}
+            if(v.kind!=='timeline'&&v.numerical?.scalar){const scalar=v.numerical.scalar;previews.append(numericElement('span',scalar.value,scalar.value_text,v.unit||scalar.unit,'badge',v.label?v.label+': ':'',' '+(v.unit||scalar.unit||'')))}
           }
           body.append(previews);
           const open=make('button','Open details');open.type='button';open.onclick=()=>openEvidence(e.id).catch(reportError);body.append(open);card.append(body);
@@ -232,6 +337,46 @@ function renderLegend(e,v){
   if(source)section.append(originalLink(e,source,'Original legend JSON ↗'));
   return section;
 }
+// Presentation only: never mutate numerical values, exact spellings, or labels.
+function numericText(value,raw,unit){
+  const exact=raw!=null?String(raw):null,percent=['%','percent','percentage','pct'].includes(String(unit||'').trim().toLowerCase());
+  if(value==null)return exact??'—';
+  if(!Number.isFinite(value))return exact??String(value);
+  if(exact!=null){
+    const match=/^[+-]?(\d*\.?\d+|\d+\.)(?:e([+-]?\d+))?$/i.exec(exact);
+    if(!match)return exact;
+    const fraction=(match[1].split('.')[1]||'').length,exponent=Number(match[2]||0),digits=match[1].replace('.','');
+    // Preserve exact integer spellings (including integers wider than JS Number).
+    const places=fraction-exponent;
+    if(places<=0||(/^0*$/.test(digits.slice(-places))&&places<=digits.length)){
+      if(!percent){const integer=exact.replace(/\.0+$/,'');return /^[+-]?$/.test(integer)?integer+'0':integer}
+      if(!/[1-9]/.test(digits))return '0';
+      // Expand percentage integers without Number conversion or fractional padding.
+      // Bound expansion for legacy inputs with pathological exponent spellings.
+      if(Math.abs(places)>400)return exact;
+      const integer=(places>0?digits.slice(0,-places):digits+'0'.repeat(-places)).replace(/^0+(?=\d)/,'');
+      return (exact.startsWith('-')?'-':'')+integer;
+    }
+    // A legacy/raw value below Number's range must not become a visible zero.
+    if(value===0&&/[1-9]/.test(digits))return exact;
+  }
+  if(Number.isInteger(value)&&exact==null)return percent?numericText(value,String(value),unit):String(value);
+  if(percent){
+    // Values are already in percentage points; never multiply fractions by 100.
+    if(value!==0&&Math.abs(value)<0.005)return value.toExponential(2).replace(/\.?0+e/,'e');
+    const [mantissa,exponent='0']=String(Math.abs(value)).split('e');
+    const rounded=Math.round(Number(mantissa+'e'+(Number(exponent)+2)))/100;
+    return String(value<0?-rounded:rounded);
+  }
+  return String(Number(value.toPrecision(6)));
+}
+function numericElement(tag,value,raw,unit,cls,prefix='',suffix=''){
+  const text=numericText(value,raw,unit),node=make(tag,prefix+text+suffix,cls);
+  const exact=raw!=null?String(raw):value==null?'missing':String(value);
+  node.title='Exact value: '+exact+(unit?' '+unit:'');
+  node.setAttribute('aria-label',prefix+text+suffix+' · exact value: '+exact+(unit?' '+unit:''));
+  return node;
+}
 function header(text,scope='col'){const cell=make('th',text);cell.setAttribute('scope',scope);return cell}
 function renderDistribution(v,t,card){
 const unit=v.unit||t.unit||'unit unspecified',quantity=v.metric||t.statistic||'Quantity';
@@ -250,7 +395,7 @@ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
 const shape=(tag,attrs,text)=>{const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));if(text!==undefined)node.textContent=text;return node};
 svg.setAttribute('viewBox','0 0 '+width+' 540');svg.setAttribute('width',String(width));svg.setAttribute('height','540');svg.setAttribute('role','img');svg.setAttribute('aria-label','Interval-bin distribution · '+(r.label??'')+' · '+quantity+' ('+unit+')');
 svg.append(shape('title',{},'Interval-bin distribution · '+(r.label??'')+' · '+quantity+' ('+unit+')'));
-for(const ratio of [lo,(lo+hi)/2,hi]){const y=60+240*(hi-ratio)/range;svg.append(shape('line',{x1:85,x2:width-35,y1:y,y2:y,class:'distribution-grid'}),shape('text',{x:78,y:y+4,'text-anchor':'end',class:'distribution-tick'},String(Number((ratio*scale).toPrecision(5)))))}
+for(const ratio of [lo,(lo+hi)/2,hi]){const y=60+240*(hi-ratio)/range;svg.append(shape('line',{x1:85,x2:width-35,y1:y,y2:y,class:'distribution-grid'}),shape('text',{x:78,y:y+4,'text-anchor':'end',class:'distribution-tick'},numericText(ratio*scale,null,unit)))}
 svg.append(shape('line',{x1:85,x2:width-35,y1:baseline,y2:baseline,class:'distribution-axis'}));
 svg.append(shape('text',{x:18,y:180,transform:'rotate(-90 18 180)','text-anchor':'middle',class:'distribution-label'},quantity+' ('+unit+')'));
 for(const [i,col] of columns.entries()){
@@ -266,18 +411,18 @@ selector.onchange=draw;draw();
 function renderNumerical(e,v,card){
 const n=v.numerical;if(!n){card.append(make('p','No structured numerical data · original assets remain available.','hint'));return}
 if(n.diagnostic||n.status!=='parsed')card.append(make('p',(n.status||'missing')+' · '+(n.diagnostic||'No parsed numerical result'),'warning'));
-if(n.scalar&&Number.isFinite(n.scalar.value)){card.append(make('div',(n.scalar.value_text??String(n.scalar.value))+' '+(v.unit||n.scalar.unit||'unit unspecified'),'scalar'));card.append(make('p',[v.metric,n.scalar.row_label,n.scalar.column_label].filter(Boolean).join(' · '),'hint'));if(n.scalar.source_artifact)card.append(originalLink(e,n.scalar.source_artifact))}
+if(n.scalar&&Number.isFinite(n.scalar.value)){card.append(numericElement('div',n.scalar.value,n.scalar.value_text,v.unit||n.scalar.unit,'scalar','',' '+(v.unit||n.scalar.unit||'unit unspecified')));card.append(make('p',[v.metric,n.scalar.row_label,n.scalar.column_label].filter(Boolean).join(' · '),'hint'));if(n.scalar.source_artifact)card.append(originalLink(e,n.scalar.source_artifact))}
 if(v.result_mode==='scalar')return;
 if(!['table','histogram'].includes(v.presentation)){if((n.tables||[]).length)card.append(make('p','Interpretation unset · select Table (categorical) or Histogram (interval bins) in the view metadata editor. No interpretation is inferred from exported labels.','warning'));return}
 if(v.presentation==='table')card.append(make('p','Categorical table · column labels are categories, not numeric intervals.','hint'));
-for(const t of n.tables||[]){if(v.presentation==='histogram'){renderDistribution(v,t,card);if(t.source_artifact)card.append(originalLink(e,t.source_artifact));continue}const wrap=make('div',undefined,'table-scroll'),table=make('table');table.append(make('caption',[t.statistic&&'Statistic: '+t.statistic,t.plane&&'Plane: '+t.plane,'Unit: '+(v.unit||t.unit||'unspecified')].filter(Boolean).join(' · ')));const head=make('thead'),row=make('tr');row.append(header('Row'));for(const col of t.columns||[])row.append(header(col));head.append(row);table.append(head);const body=make('tbody');for(const r of t.rows||[]){const tr=make('tr');tr.append(header(r.label??'','row'));for(const [i,value] of (r.values||[]).entries())tr.append(make('td',r.value_texts?.[i]??(value===null?'—':String(value)),'number'));body.append(tr)}table.append(body);wrap.append(table);card.append(wrap);if(t.source_artifact)card.append(originalLink(e,t.source_artifact))}
+for(const t of n.tables||[]){if(v.presentation==='histogram'){renderDistribution(v,t,card);if(t.source_artifact)card.append(originalLink(e,t.source_artifact));continue}const wrap=make('div',undefined,'table-scroll'),table=make('table');table.append(make('caption',[t.statistic&&'Statistic: '+t.statistic,t.plane&&'Plane: '+t.plane,'Unit: '+(v.unit||t.unit||'unspecified')].filter(Boolean).join(' · ')));const head=make('thead'),row=make('tr');row.append(header('Row'));for(const col of t.columns||[])row.append(header(col));head.append(row);table.append(head);const body=make('tbody');for(const r of t.rows||[]){const tr=make('tr');tr.append(header(r.label??'','row'));for(const [i,value] of (r.values||[]).entries())tr.append(numericElement('td',value,r.value_texts?.[i],v.unit||t.unit,'number'));body.append(tr)}table.append(body);wrap.append(table);card.append(wrap);if(t.source_artifact)card.append(originalLink(e,t.source_artifact))}
 }
 function renderComparison(e,result){
 if(selected!==e)return;const section=$('#comparison');section.replaceChildren(make('h2','Scalar comparison'));
 if(!result.comparable)section.append(make('p','Not directly comparable. Units and metrics are not converted.','warning'));
 for(const issue of result.issues||[])section.append(make('p',typeof issue==='string'?issue:JSON.stringify(issue),'warning'));
 const wrap=make('div',undefined,'table-scroll'),table=make('table'),head=make('thead'),tr=make('tr');for(const label of ['Experiment label','Value','Unit','Metric','Trace','Source','Status'])tr.append(header(label));head.append(tr);table.append(head);const body=make('tbody');
-for(const r of result.rows||[]){const v=(e.views||[]).find(v=>v.id===r.view_id),row=make('tr'),source=make('td');for(const value of [r.label||r.trace||r.view_id,Number.isFinite(r.value)?(r.value_text??String(r.value)):'—',r.unit||'unspecified',r.metric||'unspecified',typeof r.trace==='string'?r.trace:r.trace?.path||'—'])row.append(make('td',value));const path=r.source_artifact||v?.numerical?.scalar?.source_artifact;if(path)source.append(originalLink(e,path));else source.append(make('span','—'));row.append(source,make('td',[r.status,r.diagnostic||(!Number.isFinite(r.value)?'No scalar available':'')].filter(Boolean).join(' · ')));body.append(row)}table.append(body);wrap.append(table);section.append(wrap)
+for(const r of result.rows||[]){const v=(e.views||[]).find(v=>v.id===r.view_id),row=make('tr'),source=make('td');row.append(make('td',r.label||r.trace||r.view_id),numericElement('td',r.value,r.value_text,r.unit));for(const value of [r.unit||'unspecified',r.metric||'unspecified',typeof r.trace==='string'?r.trace:r.trace?.path||'—'])row.append(make('td',value));const path=r.source_artifact||v?.numerical?.scalar?.source_artifact;if(path)source.append(originalLink(e,path));else source.append(make('span','—'));row.append(source,make('td',[r.status,r.diagnostic||(!Number.isFinite(r.value)?'No scalar available':'')].filter(Boolean).join(' · ')));body.append(row)}table.append(body);wrap.append(table);section.append(wrap)
 }
 async function refreshComparison(e){const section=$('#comparison'),hasScalar=(e.views||[]).some(v=>v.kind!=='timeline'&&(v.result_mode==='scalar'||(!v.presentation&&v.numerical?.scalar)));section.hidden=!hasScalar;if(!hasScalar){section.replaceChildren();return}try{const result=await api('/api/compare?id='+encodeURIComponent(e.id));renderComparison(e,result)}catch(err){if(selected===e)section.replaceChildren(make('h2','Scalar comparison'),make('p','Comparison unavailable: '+err.message,'warning'))}}
 function moveEvidenceAction(e,current){
@@ -340,9 +485,10 @@ function launchButton(text,enabled,view){
   };
   return button;
 }
-actions.append(launchButton('Open in Paraver',!!e.views?.length));
+actions.append(launchButton('Open in Paraver',!!e.views?.length));permalinkAction(e,actions);
 toolbar.append(left,actions);main.append(toolbar,moveEvidenceAction(e,launchCurrent),make('p','Opens the native GUI on the web server host, not the browser client. Uses saved CFG and trace only; unsaved notes and view edits are not used and remain unchanged.','hint'));
 const form=make('form');form.id='editor';const title=make('input',undefined,'title');title.id='title';title.value=e.title||'';title.setAttribute('aria-label','Evidence title');form.append(title);const meta=make('div',undefined,'meta');meta.append(make('span',e.id),make('span','Updated '+(e.updated_at||'—')));form.append(meta);const fields=make('div',undefined,'fields');for(const [key,label,multiline] of [['notes','Analysis notes',true],['tags','Tags · comma separated',false]]){const box=make('div',undefined,key==='tags'?'wide':''),lab=make('label',label),input=make(multiline?'textarea':'input');lab.htmlFor=key;input.id=key;input.value=key==='tags'?(e.tags||[]).join(', '):e[key]||'';box.append(lab,input);fields.append(box)}form.append(fields);main.append(form);renderLinkedRecommendations(e,main);
+main.append(connectionInspector(e,launchCurrent));
 const dirtyOwners=new Set();const changed=owner=>{dirtyOwners.add(owner);dirty=true;mark.textContent='Unsaved changes'};form.oninput=()=>changed('evidence');
 const comparison=make('section',undefined,'section');comparison.id='comparison';comparison.append(make('h2','Scalar comparison'),make('p','Loading scalar comparison…','hint'));main.append(comparison);
 const section=make('section',undefined,'section');section.append(make('h2','Views & managed assets'));if(!e.views?.length)section.append(make('p','No views are attached to this evidence.','hint'));
@@ -378,12 +524,12 @@ for(const [i,v] of (e.views||[]).entries()){
 main.append(section);
 async function write(path,fields,owner='evidence'){if(busy)return;if([...dirtyOwners].some(id=>id!==owner)&&!confirm('Saving this editor will discard unsaved changes in other editors. Continue?'))return;busy=true;save.disabled=regenerate.disabled=true;notice(path.endsWith('regenerate')?'Regenerating views… this can take a minute.':'Saving changes…');try{const result=await api(path,fields);renderEvidence(result);await refreshComparison(result);await loadList();notice(path.endsWith('regenerate')?'Views regenerated.':'Changes saved.')}catch(err){notice(err.message,true)}finally{busy=false;save.disabled=regenerate.disabled=false}}
 form.onsubmit=event=>{event.preventDefault();write('/api/edit',{id:e.id,title:$('#title').value,notes:$('#notes').value,tags:$('#tags').value.split(',').map(t=>t.trim()).filter(Boolean).join(',')})};regenerate.onclick=()=>{if(dirty){notice('Save or discard your edits before regenerating.',true);return}if(confirm('Regenerate every view using the stored trace and CFG?'))write('/api/regenerate',{id:e.id})};renderList()}
-async function openEvidence(id){if(busy||!canLeave())return;const request=++openVersion,version=scopeVersion;notice('Loading evidence…');const e=await api('/api/show?id='+encodeURIComponent(id));if(request!==openVersion||version!==scopeVersion)return;renderEvidence(e);await refreshComparison(e);notice('')}
+async function openEvidence(id){if(busy||!canLeave())return;routeVersion++;const request=++openVersion,version=scopeVersion;notice('Loading evidence…');try{const e=await api('/api/show?id='+encodeURIComponent(id));if(request!==openVersion||version!==scopeVersion)return;if(e.id!==id||(e.analysis_id&&e.analysis_id!==analysis?.id))throw Error('Evidence unavailable in this analysis.');renderEvidence(e);setRoute('evidence',e.id);await refreshComparison(e);if(selected===e)notice('')}catch(err){if(err.name==='AbortError')throw err;if(request===openVersion&&version===scopeVersion)reportError(err)}}
 function renderLinkedRecommendations(e,main){const section=make('section',undefined,'section');section.append(make('h2','Linked recommendations'));const linked=recommendations.filter(r=>(r.evidence_ids||[]).includes(e.id));for(const r of linked){const card=make('article',undefined,'recommendation');card.append(make('h3',r.title),make('p',r.notes||''));const edit=make('button','Edit recommendation');edit.onclick=()=>{if(!busy&&canLeave()){dirty=false;renderOverview();recommendationEditor(r)}};card.append(edit);section.append(card)}if(!linked.length)section.append(make('p','No linked recommendations yet. Manage recommendations in the analysis overview.','hint'));if(typeof e.recommendations==='string'&&e.recommendations)section.append(make('h3','Legacy recommendation text · read only'),make('p',e.recommendations,'warning'));main.append(section)}
 function analysisOptions(){const select=$('#analysisSelect');select.replaceChildren();for(const a of analyses){const option=make('option',a.title||a.id);option.value=a.id;select.append(option)}select.value=analysis?.id||''}
 function resetScope(){libraryVisible=false;scopeController.abort();scopeController=new AbortController();scopeVersion++;openVersion++;selected=null;dirty=false;evidence=[];allEvidence=[];groups=[];hints=[];recommendations=[];for(const id of ['query','minValue','maxValue','unitFilter'])$('#'+id).value='';$('#groupFilter').replaceChildren(make('option','All behaviors'));$('#groupFilter').value='';$('#main').replaceChildren(make('p','Loading analysis…','hint'));renderList()}
-async function loadAnalysis(){const version=scopeVersion;const [rows,gs,hs,recs]=await Promise.all([api('/api/list'),api('/api/list?type=group'),api('/api/list?type=hint'),api('/api/recommendations')]);if(version!==scopeVersion)return;allEvidence=rows;evidence=rows;groups=gs;hints=hs;recommendations=recs;const select=$('#groupFilter');select.replaceChildren();const all=make('option','All behaviors');all.value='';select.append(all);for(const g of groups){const h=hints.find(h=>h.id===g.hint_id),o=make('option',(h?h.title+' / ':'')+g.title);o.value=g.id;select.append(o)}select.value='';renderLibrary();notice('')}
-async function switchAnalysis(id){if(busy||!canLeave()){analysisOptions();return}busy=true;try{resetScope();analysis=await api('/api/analysis-use',{id});analysisOptions();await loadAnalysis()}catch(err){notice(err.message,true)}finally{busy=false}}
+async function loadAnalysis(current=()=>true){const version=scopeVersion;const [rows,gs,hs,recs]=await Promise.all([api('/api/list'),api('/api/list?type=group'),api('/api/list?type=hint'),api('/api/recommendations')]);if(version!==scopeVersion||!current())return;allEvidence=rows;evidence=rows;groups=gs;hints=hs;recommendations=recs;const select=$('#groupFilter');select.replaceChildren();const all=make('option','All behaviors');all.value='';select.append(all);for(const g of groups){const h=hints.find(h=>h.id===g.hint_id),o=make('option',(h?h.title+' / ':'')+g.title);o.value=g.id;select.append(o)}select.value='';renderLibrary();notice('')}
+async function switchAnalysis(id){if(busy||!canLeave()){analysisOptions();return}routeVersion++;busy=true;try{resetScope();analysis=await api('/api/analysis-use',{id});analysisOptions();await loadAnalysis();setRoute('library')}catch(err){notice(err.message,true)}finally{busy=false}}
 function renderOverview(){
   libraryVisible=false;selected=null;dirty=false;openVersion++;renderList();
   const main=$('#main');main.replaceChildren(make('div','Analysis overview','overline'),make('h1',analysis?.title||'Analysis'));if(!analysis)return;
@@ -406,6 +552,7 @@ function analysisEditor(record=null){selected=null;dirty=false;openVersion++;con
 function recommendationEditor(record=null){selected=null;dirty=false;openVersion++;const main=$('#main');main.replaceChildren(make('h1',record?'Edit recommendation':'Create recommendation'));const form=make('form',undefined,'analysis-editor'),title=field(form,'title','Title',record?.title),notes=field(form,'notes','Notes',record?.notes,true);title.required=true;const links=make('fieldset',undefined,'recommendation-links');links.append(make('legend','Linked evidence · select any number'));const choices=[];for(const e of allEvidence){if(e.analysis_id&&e.analysis_id!==analysis.id)continue;const label=make('label'),input=make('input');input.type='checkbox';input.value=e.id;input.checked=(record?.evidence_ids||[]).includes(e.id);choices.push(input);label.append(input,make('span',e.title||e.id));links.append(label)}if(!choices.length)links.append(make('p','No evidence in this analysis yet.'));form.append(links);const save=make('button','Save recommendation','primary'),cancel=make('button','Cancel');save.type='submit';cancel.type='button';cancel.onclick=()=>{if(!busy&&canLeave())renderOverview()};form.append(save,cancel);form.oninput=()=>{dirty=true};form.onsubmit=event=>{event.preventDefault();saveRecommendation(record?'/api/recommendation-edit':'/api/recommendation-create',{...(record?{id:record.id}:{}),title:title.value,notes:notes.value,evidences:choices.filter(c=>c.checked).map(c=>c.value).join(',')})};main.append(form)}
 async function saveRecommendation(path,fields){if(busy)return;busy=true;try{await api(path,fields);recommendations=await api('/api/recommendations');renderOverview();notice('Recommendation saved.')}catch(err){notice(err.message,true)}finally{busy=false}}
 $('#searchForm').onsubmit=event=>{event.preventDefault();loadList().catch(reportError)};$('#groupFilter').onchange=renderList;window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
-$('#analysisSelect').onchange=event=>switchAnalysis(event.target.value);$('#evidenceLibrary').onclick=showLibrary;$('#analysisOverview').onclick=()=>{if(!busy&&canLeave())renderOverview()};$('#analysisNew').onclick=()=>{if(!busy&&canLeave()){libraryVisible=false;analysisEditor()}};
-(async()=>{try{session=(await api('/api/session')).token;analysis=await api('/api/analysis-current');analyses=await api('/api/analyses');analysisOptions();await loadAnalysis()}catch(err){notice(err.message,true);$('#count').textContent='Could not load library'}})();
+$('#analysisSelect').onchange=event=>switchAnalysis(event.target.value);$('#evidenceLibrary').onclick=showLibrary;$('#connectionsView').onclick=showConnections;$('#analysisOverview').onclick=()=>{if(!busy&&canLeave()){renderOverview();setRoute('overview')}};$('#analysisNew').onclick=()=>{if(!busy&&canLeave()){libraryVisible=false;analysisEditor()}};
+window.addEventListener('popstate',()=>restoreRoute());window.addEventListener('hashchange',()=>{if(location.hash!==acceptedRoute)restoreRoute()});
+(async()=>{try{session=(await api('/api/session')).token;analysis=await api('/api/analysis-current');analyses=await api('/api/analyses');analysisOptions();await loadAnalysis();if(location.hash)await restoreRoute();else setRoute('library',null,true)}catch(err){notice(err.message,true);$('#count').textContent='Could not load library'}})();
 </script></body></html>

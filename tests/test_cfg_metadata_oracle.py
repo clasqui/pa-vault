@@ -77,7 +77,7 @@ class MetadataOracleTests(unittest.TestCase):
         return metadata, actual
 
     def timeline(self):
-        cfg = (ROOT / 'wxparaver-4.12-carm/src/paraver-cfgs/CUDA/cuda_kernel.cfg').read_text()
+        cfg = (ROOT / 'wxparaver-4.12.0/src/paraver-cfgs/CUDA/cuda_kernel.cfg').read_text()
         return cfg.replace('CUDA kernel execution', 'Transfer direction').replace('CUDA kernel', 'Transfer direction').replace('63000006', '63000001')
 
     def test_absolute_ranges_use_trace_units_not_display_units(self):
@@ -123,7 +123,7 @@ class MetadataOracleTests(unittest.TestCase):
 
     def test_derived_window_retains_parent_configuration(self):
         trace, _ = make_transfer_fixture(self.root / 'derived')
-        text = (ROOT / 'wxparaver-4.12-carm/src/paraver-cfgs/CUDA/size_memcopy.cfg').read_text()
+        text = (ROOT / 'wxparaver-4.12.0/src/paraver-cfgs/CUDA/size_memcopy.cfg').read_text()
         text = text.replace('63100000', '63000001').replace('CUDA library call', 'Transfer direction')
         text = text.replace('CUDA Dynamic memory size', 'Transfer bytes')
         cfg = trace.parent / 'derived.cfg'

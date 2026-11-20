@@ -7,6 +7,11 @@ Histograms additionally export the already-computed selected-plane numerical
 table, with raw floating-point precision, as a separate `--data` artifact;
 timelines keep their existing CFG/snapshot protocol.
 
+**Run → Add views to existing evidence…** reuses the same capture/export workflow,
+but selects an existing evidence instead of asking for a new title/hierarchy.
+Every import pins the selected evidence, analysis, hint, and group IDs; it never
+implicitly moves the evidence. See [append workflow and verification](../docs/EVIDENCE_APPEND.md).
+
 ## Use
 
 The matching custom kernel and GUI are installed in `build-custom/install`.
@@ -50,8 +55,9 @@ is unchanged.
 
 See [the export protocol](paraver-export-protocol.md) for exact arguments,
 create-then-append JSON behavior, synchronized capture, temporary-file recovery,
-build verification, and known limits. The first import omits `--evidence`; later
-views append using the actual ID returned by that import.
+build verification, and known limits. For **Save evidence…**, the first import
+omits `--evidence`; later views append using the actual ID returned by that import.
+For **Add views…**, every import supplies the selected existing evidence ID.
 
 Every import also passes the explicitly chosen `--analysis ID`. Analyses are
 created/edited in the browser or CLI; Paraver does not invent application metadata.

@@ -156,6 +156,7 @@
 #define ID_MENU_SAVE_SYNCHRONIZED_WINDOWS_TO_CFG           30120
 #define ID_MENU_CARM                                       30121
 #define ID_MENU_SAVE_EVIDENCE                              30122
+#define ID_MENU_APPEND_EVIDENCE                            30123
 
 #define ID_MENU_SYNC_GROUP_BASE            31000
 #define ID_MENU_SYNC_REMOVE_GROUP_BASE     32000

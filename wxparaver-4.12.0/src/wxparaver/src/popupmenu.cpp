@@ -1386,6 +1386,8 @@ void gPopUpMenu::buildPopUpRunApp()
 {
   this->buildItem( popUpMenuRun, _( "Save evidence..." ), wxITEM_NORMAL,
                    &gPopUpMenu::OnPopUpSaveEvidence, ID_MENU_SAVE_EVIDENCE );
+  this->buildItem( popUpMenuRun, _( "Add views to existing evidence..." ), wxITEM_NORMAL,
+                   &gPopUpMenu::OnPopUpSaveEvidence, ID_MENU_APPEND_EVIDENCE );
   if( typeDataPopup == PopUpMenuType::POPUP_MENU_TYPE_TIMELINE_SINGLE )
   {
     auto suitableApps = ( std::get< gTimeline * >( *windowGenericList.begin() ) )->GetMyWindow()->getTrace()->getSuitableApps();
@@ -3503,6 +3505,60 @@ static bool selectEvidenceHierarchy( wxWindow *parent, const wxString &analysis,
   return true;
 }
 
+// Read-only append destination selection. Retain the selected placement as
+// strict constraints on EVERY import; capture revalidates them transactionally.
+template< typename Query >
+static bool selectExistingEvidence( wxWindow *parent, const wxString &analysis, Query query,
+                                    wxString &evidence, wxString &title, wxString &hint, wxString &group,
+                                    wxString *error = nullptr )
+{
+  evidence.clear(); title.clear(); hint.clear(); group.clear();
+  auto invalid = [ & ]()
+  {
+    if( error ) *error = _( "No valid existing evidence destination is available. Refresh the vault and try again. No exports were created." );
+    return false;
+  };
+  wxString output;
+  std::vector< EvidenceHierarchyChoice > hints, groups, records;
+  if( !query( { wxT( "list" ), wxT( "--type" ), wxT( "hint" ), wxT( "--analysis" ), analysis }, output ) ) return false;
+  if( !evidenceHierarchyChoices( output, analysis, false, hints ) ) return invalid();
+  if( !query( { wxT( "list" ), wxT( "--type" ), wxT( "group" ), wxT( "--analysis" ), analysis }, output ) ) return false;
+  if( !evidenceHierarchyChoices( output, analysis, true, groups ) ) return invalid();
+  if( !query( { wxT( "list" ), wxT( "--type" ), wxT( "evidence" ), wxT( "--analysis" ), analysis }, output ) ) return false;
+  if( !evidenceHierarchyChoices( output, analysis, false, records ) || records.empty() ) return invalid();
+  boost::property_tree::ptree tree;
+  if( !readAnalysisJson( output, tree, '[' ) ) return invalid();
+  wxArrayString labels;
+  labels.Add( _( "Choose existing evidence (required)" ) );
+  std::vector< wxString > recordGroups, recordHints;
+  size_t index = 0;
+  for( const auto &entry : tree )
+  {
+    const auto &record = entry.second;
+    if( record.count( "group_id" ) != 1 || !record.get_child( "group_id" ).empty() ) return invalid();
+    const wxString groupId = wxString::FromUTF8( record.get< std::string >( "group_id" ).c_str() );
+    auto selectedGroup = std::find_if( groups.begin(), groups.end(), [ & ]( const auto &g ) { return g.id == groupId; } );
+    if( selectedGroup == groups.end() ) return invalid();
+    auto selectedHint = std::find_if( hints.begin(), hints.end(), [ & ]( const auto &h ) { return h.id == selectedGroup->hint; } );
+    if( selectedHint == hints.end() ) return invalid();
+    const auto &item = records[ index++ ];
+    labels.Add( item.title + wxT( " [" ) + item.id + wxT( "] — " ) +
+                selectedHint->title + wxT( " [" ) + selectedHint->id + wxT( "] / " ) +
+                selectedGroup->title + wxT( " [" ) + selectedGroup->id + wxT( "]" ) );
+    recordGroups.push_back( groupId ); recordHints.push_back( selectedHint->id );
+  }
+  wxSingleChoiceDialog dialog( parent,
+    _( "Select evidence in this analysis. Its title, hint and behavior/effect group will be kept. Use Move separately to change placement." ),
+    _( "Add views — existing evidence" ), labels );
+  dialog.SetSelection( 0 );
+  if( dialog.ShowModal() != wxID_OK ) return false;
+  const int selected = dialog.GetSelection() - 1;
+  if( selected < 0 || static_cast< size_t >( selected ) >= records.size() ) return false;
+  evidence = records[ selected ].id; title = records[ selected ].title;
+  hint = recordHints[ selected ]; group = recordGroups[ selected ];
+  return true;
+}
+
 static TScaleImageType evidenceScaleType( TColorFunction mode )
 {
   switch( mode )
@@ -3540,6 +3596,7 @@ static std::vector<EvidenceLegend::Legend> evidenceTimelineLegends(
 
 void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
 {
+  const bool append = event.GetId() == ID_MENU_APPEND_EVIDENCE;
   if( windowGenericList.empty() )
     return;
 
@@ -3615,10 +3672,15 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
     views = chosen;
   }
 
-  wxTextEntryDialog titleDialog( parent, _( "Evidence title" ), _( "Save evidence" ), viewName( views.front() ) );
-  if( titleDialog.ShowModal() != wxID_OK || titleDialog.GetValue().Strip( wxString::both ).IsEmpty() )
-    return;
-  const wxString title = titleDialog.GetValue();
+  wxString title;
+  wxString evidence;
+  if( !append )
+  {
+    wxTextEntryDialog titleDialog( parent, _( "Evidence title" ), _( "Save evidence" ), viewName( views.front() ) );
+    if( titleDialog.ShowModal() != wxID_OK || titleDialog.GetValue().Strip( wxString::both ).IsEmpty() )
+      return;
+    title = titleDialog.GetValue();
+  }
 
   wxString vault;
   if( !wxGetEnv( wxT( "PA_VAULT_HOME" ), &vault ) || vault.IsEmpty() )
@@ -3700,6 +3762,22 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
   const wxString analysis = analyses[ selection ].id;
 
   // Interpretation is analyst intent, never inferred from labels or cell count.
+  // Append chooses an existing destination first; unlike Save it never creates
+  // parents or asks for a new title.
+  auto queryDestination = [ & ]( const std::vector< wxString > &tail, wxString &output )
+  {
+    std::vector< wxString > destinationCommand{ wxT( "pa-vault" ), wxT( "--vault" ), vault };
+    destinationCommand.insert( destinationCommand.end(), tail.begin(), tail.end() );
+    return queryAnalysis( destinationCommand, output );
+  };
+  wxString hint, group, destinationError;
+  if( append && !selectExistingEvidence( parent, analysis, queryDestination, evidence, title, hint, group, &destinationError ) )
+  {
+    if( !destinationError.IsEmpty() )
+      wxMessageBox( destinationError, _( "Add views" ), wxOK | wxICON_ERROR, parent );
+    return;
+  }
+
   // Resolve EVERY selected histogram before staging/export/import; cancellation
   // discards all choices without creating files or partially importing a group.
   std::vector< int > interpretations( views.size(), wxNOT_FOUND );
@@ -3726,14 +3804,7 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
   // Resolve destination hint and behavior/effect group after interpretations,
   // but before staging ANY assets. These explicit IDs pin every import,
   // including subsequent views appended to the newly created evidence.
-  auto queryDestination = [ & ]( const std::vector< wxString > &tail, wxString &output )
-  {
-    std::vector< wxString > destinationCommand{ wxT( "pa-vault" ), wxT( "--vault" ), vault };
-    destinationCommand.insert( destinationCommand.end(), tail.begin(), tail.end() );
-    return queryAnalysis( destinationCommand, output );
-  };
-  wxString hint, group, destinationError;
-  if( !selectEvidenceHierarchy( parent, analysis, queryDestination, hint, group, &destinationError ) )
+  if( !append && !selectEvidenceHierarchy( parent, analysis, queryDestination, hint, group, &destinationError ) )
   {
     if( !destinationError.IsEmpty() )
       wxMessageBox( destinationError, _( "Save evidence" ), wxOK | wxICON_ERROR, parent );
@@ -3753,7 +3824,6 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
     wxMessageBox( _( "Cannot create evidence staging directory." ), _( "Save evidence" ), wxOK | wxICON_ERROR, parent );
     return;
   }
-  wxString evidence;
   auto fail = [ & ]( const wxString &reason )
   {
     wxMessageBox( reason + _( "\n\nExports retained at:\n" ) + staging +
@@ -3966,7 +4036,8 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
   // The CLI has synchronously copied all files into the vault. Only now is it
   // safe to remove the temporary originals. Failed batches are never deleted.
   wxFileName::Rmdir( staging, wxPATH_RMDIR_RECURSIVE );
-  wxMessageBox( _( "Evidence saved.\nEvidence ID: " ) + evidence, _( "Save evidence" ), wxOK | wxICON_INFORMATION, parent );
+  wxMessageBox( ( append ? _( "Views added to existing evidence.\nEvidence ID: " ) : _( "Evidence saved.\nEvidence ID: " ) ) + evidence,
+                append ? _( "Add views" ) : _( "Save evidence" ), wxOK | wxICON_INFORMATION, parent );
 }
 
 void gPopUpMenu::OnPopUpRunApp( wxCommandEvent &event )

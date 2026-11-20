@@ -1,5 +1,40 @@
 # Verification notes
 
+## Evidence connections, permalinks, native append, and numerical presentation
+
+- Integrated four independent implementation worktrees without commits. Release
+  build and all **27 CTest suites passed**, including the new CLI/HTTP link,
+  production-DOM navigation, Chromium SVG graph, numeric presentation, and native
+  append suites. Three unrelated opt-in cases remained skipped (original-input
+  tests and the optional core smoke fixture). Native SDK/modal tests and the real
+  numerical renderer ran. Logs: `build/Testing/Temporary/LastTest.log`; parsed
+  totals: `build/final-verification-summary.json`.
+- A real Chromium session against the integrated HTTP server/CLI/SQLite showed
+  four authored evidence nodes and three directed edges, including a cycle and an
+  unlinked finding. UI link/unlink changes were independently read back through
+  the CLI. Direct links restored an analysis different from the active analysis,
+  without changing that active selection; Back/Forward and keyboard graph-node
+  activation opened the intended records. At a 390px device width, the graph
+  scrolled internally without whole-page horizontal overflow.
+- The same browser/HTTP path displayed an authored scalar `12.345678901234 %` as
+  `12.35 %`, retaining its exact value in a tooltip. Tests cover tables, scalar
+  previews/comparisons, distribution ticks, wide integers, tiny/nonfinite/missing
+  values, and a review-found zero-spelling regression (`.000`/`-.000`). Raw data
+  and stored numerical values are unchanged.
+- Actual isolated native GUI clicks in `../pa-vault-append/` appended histogram
+  and timeline views to an existing evidence, preserved metadata/placement and
+  active analysis, canceled before export without creating views/assets, and
+  retained the Save-new workflow. The parent independently read the resulting
+  two-view evidence with the integrated CLI, rechecked all recorded asset hashes,
+  and verified vault integrity. See [append acceptance](EVIDENCE_APPEND.md) for
+  artifacts and the unexercised simultaneous multi-view GUI boundary.
+- Rebuilt and installed the main checkout's matching custom kernel, renderer,
+  GUI, and tools with `scripts/build-custom-paraver.sh`; install checks passed.
+  The standard launcher uses the updated project binary. Existing analyst GUI
+  instances were not stopped. Disposable test server processes were stopped.
+- With user approval, stale test CFG references to the absent CARM source tree
+  now use the tracked `wxparaver-4.12.0` source fixtures.
+
 ## View legends
 
 - Built the updated C++ core and passed all **19 CTest suites**: 224 test cases

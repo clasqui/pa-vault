@@ -176,6 +176,7 @@ struct DB {
   }
   void save(J &o, const std::string &type, const std::string &op) {
     o["type"] = type;
+    if (type == "evidence" && !o.contains("leads_to")) o["leads_to"] = J::array();
     if (type != "analysis") {
       if (o.contains("analysis_id") && o["analysis_id"] != scope)
         throw std::runtime_error("Cross-analysis mutation");
@@ -256,6 +257,8 @@ struct Args {
         {"regenerate", {2, {"paramedir", "timeout"}}},
         {"relink", {2, {"trace"}}},
         {"move", {2, {"group", "hint"}}},
+        {"link", {2, {"to"}}},
+        {"unlink", {2, {"to"}}},
         {"remove-view", {2, {}}}};
     auto spec = commands.find(pos[0]);
     if (spec == commands.end())
@@ -265,6 +268,7 @@ struct Args {
     if ((pos[0] == "hint" || pos[0] == "group") && pos[1] != "create")
       throw std::runtime_error("Expected create");
     if (pos[0] == "move") need("group");
+    if (pos[0] == "link" || pos[0] == "unlink") need("to");
     for (const auto &key : {"hint", "group"}) {
       std::string legacy = std::string("--") + key, strict = legacy + "-id";
       if (opt.count(strict)) {
@@ -693,6 +697,9 @@ static void decorate_cfg_metadata(const fs::path &root, J &value) {
     return;
   }
   if (!value.is_object()) return;
+  // Legacy snapshots remain untouched on disk, but share today's response shape.
+  if (value.contains("type") && value["type"] == "evidence" && !value.contains("leads_to"))
+    value["leads_to"] = J::array();
   const bool view = value.contains("id") && value["id"].is_string() &&
       value.contains("kind") && value["kind"].is_string() &&
       value.contains("cfg") && value["cfg"].is_object() &&
@@ -861,8 +868,8 @@ static J run_command(const Args &a, const fs::path &root) {
     if (!active.empty()) {
       db.scope = active[0][0].get<std::string>(); db.raw_get(db.scope,"analysis");
     } else {
-      if (cmd == "move")
-        throw std::runtime_error("Move requires an existing analysis");
+      if (cmd == "move" || cmd == "link" || cmd == "unlink")
+        throw std::runtime_error("Operation requires an existing analysis");
       Tx tx(db);
       active = db.query("SELECT value FROM settings WHERE key='active_analysis'");
       if (!active.empty()) {
@@ -979,6 +986,27 @@ static J run_command(const Args &a, const fs::path &root) {
     e["views"] = J::array();
     db.save(e, "evidence", "create");
     if (a.opt.count("--recommendations")) legacy_recommendation(db,e,a.val("recommendations"));
+    tx.commit();
+    return e;
+  }
+  if (cmd == "link" || cmd == "unlink") {
+    Tx tx(db);
+    auto e = db.get(a.id(), "evidence");
+    auto target = db.get(a.need("to"), "evidence");
+    if (e.at("id") == target.at("id"))
+      throw std::runtime_error("Evidence cannot link to itself");
+    auto links = e.value("leads_to", J::array());
+    auto found = std::find(links.begin(), links.end(), target.at("id"));
+    if ((cmd == "link" && found != links.end()) ||
+        (cmd == "unlink" && found == links.end())) {
+      tx.commit();
+      return e;
+    }
+    if (cmd == "link") links.push_back(target.at("id"));
+    else links.erase(found);
+    e["leads_to"] = links;
+    e["updated_at"] = now();
+    db.save(e, "evidence", cmd);
     tx.commit();
     return e;
   }
@@ -1237,13 +1265,28 @@ static J run_command(const Args &a, const fs::path &root) {
       if (target.value("analysis_id", "") != o.value("analysis_id", ""))
         throw std::runtime_error("Cross-analysis " + kind + " link: " + id);
     };
+    auto reasoning_links = [&](const J &o, const auto &resolve) {
+      const auto links = o.value("leads_to", J::array());
+      if (!links.is_array()) throw std::runtime_error("Invalid leads_to array");
+      J seen = J::array();
+      for (const auto &id : links) {
+        if (!id.is_string() || id == o.at("id") ||
+            std::find(seen.begin(), seen.end(), id) != seen.end())
+          throw std::runtime_error("Self, duplicate, or invalid reasoning link");
+        resolve(o, id, "evidence");
+        seen.push_back(id);
+      }
+    };
     for (const auto &kind : {"hint","group","evidence","recommendation"})
       for (const auto &o : db.raw_list(kind)) {
         try {
           db.raw_get(o.at("analysis_id"),"analysis");
           if (o.value("analysis_id", "") != db.scope) continue;
           if (std::string(kind)=="group") link(o,o.at("hint_id"),"hint");
-          if (std::string(kind)=="evidence") link(o,o.at("group_id"),"group");
+          if (std::string(kind)=="evidence") {
+            link(o,o.at("group_id"),"group");
+            reasoning_links(o, link);
+          }
           if (std::string(kind)=="recommendation") {
             if (o.value("title", "").empty() || !o.at("evidence_ids").is_array() || o.at("evidence_ids").empty())
               throw std::runtime_error("Invalid recommendation");
@@ -1306,7 +1349,10 @@ static J run_command(const Args &a, const fs::path &root) {
           if (o.value("analysis_id", "") != known.at(id).value("analysis_id", ""))
             throw std::runtime_error("Revision analysis ownership mismatch: " + id);
           if (kind == "group") historical_link(o, o.at("hint_id"), "hint");
-          if (kind == "evidence") historical_link(o, o.at("group_id"), "group");
+          if (kind == "evidence") {
+            historical_link(o, o.at("group_id"), "group");
+            reasoning_links(o, historical_link);
+          }
           if (kind == "recommendation")
             for (const auto &target : o.at("evidence_ids"))
               historical_link(o, target, "evidence");
@@ -1374,10 +1420,17 @@ static J run_command(const Args &a, const fs::path &root) {
       for (auto &c : db.list(child))
         if (c.value(key, "") == a.id())
           throw std::runtime_error("Cannot delete parent with children");
-    if (type == "evidence")
+    if (type == "evidence") {
+      if (!o.value("leads_to", J::array()).empty())
+        throw std::runtime_error("Evidence has outgoing reasoning links; unlink before deleting");
+      for (const auto &e : db.raw_list("evidence"))
+        for (const auto &id : e.value("leads_to", J::array()))
+          if (id == a.id())
+            throw std::runtime_error("Evidence has incoming reasoning links; unlink before deleting");
       for (const auto &r : db.raw_list("recommendation"))
         for (const auto &id : r.at("evidence_ids"))
           if (id == a.id()) throw std::runtime_error("Evidence referenced by recommendation");
+    }
     db.save(o, type, "delete");
     if (type == "analysis") db.query("DELETE FROM settings WHERE key='active_analysis' AND value=?",{a.id()});
     tx.commit();

@@ -10,6 +10,10 @@ An evidence with one view is a single observation; an evidence with several view
 - Saved CFG names, configured time ranges/durations, and event filters are returned as read-only `cfg_metadata` and displayed in the browser. The CFG remains authoritative; existing captures need no migration. See [configuration information and time-resolution limits](docs/CFG_METADATA.md).
 - View color legends can be captured as immutable JSON with `--legend FILE`, alongside the CFG and snapshot. The browser displays categorical code swatches and gradient scales, with separate histogram control colors. See [legend export research, integration choices, and format](docs/LEGENDS.md).
 - Move existing evidence with **Move evidence** in the browser inspector or `move EVIDENCE_ID --group GROUP_ID`. Native Paraver capture also lets you choose the destination hint and group before exporting. See [evidence destinations](docs/EVIDENCE_DESTINATIONS.md).
+- Connect findings with directed **Evidence connections**, independently of their hint/group placement, and follow them in **Connections**. Branches, multiple parents, and cycles are supported. See [reasoning links](docs/EVIDENCE_LINKS.md).
+- Evidence inspectors provide **Copy permalink** and a visible permalink for notes/reports. URLs restore the owning analysis and evidence on reload and browser Back/Forward. See [browser navigation](docs/BROWSER_NAVIGATION.md).
+- Paraver **Run → Add views to existing evidence…** selects an existing destination and preserves its title and placement; **Save evidence…** still creates new evidence. See [append capture](docs/EVIDENCE_APPEND.md).
+- Numerical displays use representative precision, including at most two percentage decimals, with exact originals available in tooltips and exports. See [numerical presentation](docs/NUMERICAL_PRESENTATION.md).
 
 ## Build and test
 

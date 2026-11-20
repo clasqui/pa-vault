@@ -23,7 +23,7 @@ class Numerical(unittest.TestCase):
         if not shutil.which('paramedir'): self.skipTest('paramedir missing')
         self.trace.write_text('#Paraver (01/01/2026 at 00:00):1000_ns:0:1:1(1:1)\n2:0:1:1:1:100:63100000:14\n2:0:1:1:1:800:63100000:0\n')
         self.trace.with_suffix('.pcf').write_text('DEFAULT_OPTIONS\n\nLEVEL THREAD\nUNITS NANOSEC\n\nEVENT_TYPE\n0 63100000 CUDA library call\nVALUES\n0 End\n14 Test call\n')
-        cfg=ROOT/'wxparaver-4.12-carm/src/paraver-cfgs/CUDA/CUDA_profile.cfg'
+        cfg=ROOT/'wxparaver-4.12.0/src/paraver-cfgs/CUDA/CUDA_profile.cfg'
         out=self.root/'real'; p=subprocess.run(['paramedir',str(self.trace),str(cfg),str(out)],capture_output=True,text=True)
         self.assertEqual(p.returncode,0,p.stderr)
         raw=out.with_suffix('.csv').read_text(); self.assertIn('Num. Cells',raw)
