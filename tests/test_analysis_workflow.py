@@ -13,7 +13,7 @@ import unittest
 
 from numerical_fixture import ROOT, make_transfer_fixture
 
-CLI = Path(os.environ.get('PA_VAULT_BIN', ROOT / 'build/pa-vault'))
+CLI = Path(os.environ.get('PEDRI_BIN', ROOT / 'build/pedri'))
 CUSTOM_RENDERER = ROOT / 'build-custom/install/bin/paramedir'
 PARAMEDIR = shutil.which(os.environ.get('PARAMEDIR', str(CUSTOM_RENDERER) if CUSTOM_RENDERER.exists() else 'paramedir'))
 

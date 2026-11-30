@@ -34,7 +34,7 @@ if a.start:
     tmp = OUT / 'tmp'; tmp.mkdir(exist_ok=True)
     sdk = reference / '.deps/paraver/root/usr'
     prefix = ROOT / 'build-custom/install'
-    env = dict(os.environ, HOME=str(home), TMPDIR=str(tmp), PARAVER_HOME=str(prefix), GDK_BACKEND='x11', PA_VAULT_HOME=str(OUT / 'vault'))
+    env = dict(os.environ, HOME=str(home), TMPDIR=str(tmp), PARAVER_HOME=str(prefix), GDK_BACKEND='x11', PEDRI_HOME=str(OUT / 'vault'))
     env.pop('WAYLAND_DISPLAY', None)
     env['PATH'] = str(ROOT / 'build') + ':' + str(prefix / 'bin') + ':' + env['PATH']
     env['LD_LIBRARY_PATH'] = ':'.join(map(str, [prefix / 'lib/paraver-kernel', sdk / 'lib/x86_64-linux-gnu', sdk / 'lib/x86_64-linux-gnu/sdl2-classic']))
@@ -50,7 +50,7 @@ if a.start:
         timeline = OUT / 'timeline.cfg'
         timeline.write_text(template.replace('CUDA kernel execution', 'Transfer direction').replace('CUDA kernel', 'Transfer direction').replace('63000006', '63000001'))
         def cli(*args):
-            r = subprocess.run([str(ROOT / 'build/pa-vault'), '--vault', env['PA_VAULT_HOME'], *args], env=env, text=True, capture_output=True, check=True)
+            r = subprocess.run([str(ROOT / 'build/pedri'), '--vault', env['PEDRI_HOME'], *args], env=env, text=True, capture_output=True, check=True)
             return json.loads(r.stdout)
         analysis = cli('analysis', 'create', '--title', 'Native append acceptance', '--code-name', 'Authored transfer fixture')
         target = cli('create', '--title', 'Existing comparative evidence', '--hint', 'Transfer behavior', '--group', 'Direction effect', '--notes', 'Preserve notes and title', '--tags', 'native,append')
@@ -58,7 +58,7 @@ if a.start:
         active = cli('analysis', 'create', '--title', 'Other active analysis')
         (OUT / 'initial-export.json').write_text(json.dumps(cli('export', '--analysis', analysis['id']), indent=2))
         gui = subprocess.Popen([str(ROOT / 'scripts/paraver-evidence.sh'), str(trace), str(timeline), str(histogram)], env=env, stdout=(OUT / 'gui.log').open('w'), stderr=subprocess.STDOUT)
-        state = {'out':str(OUT), 'env':{k:env[k] for k in ['HOME','TMPDIR','PARAVER_HOME','GDK_BACKEND','PA_VAULT_HOME','PATH','LD_LIBRARY_PATH','DISPLAY']}, 'sdk':str(sdk), 'target':target, 'analysis':analysis, 'active':active, 'gui_pid':gui.pid, 'xvfb_pid':xvfb.pid, 'actions':[]}
+        state = {'out':str(OUT), 'env':{k:env[k] for k in ['HOME','TMPDIR','PARAVER_HOME','GDK_BACKEND','PEDRI_HOME','PATH','LD_LIBRARY_PATH','DISPLAY']}, 'sdk':str(sdk), 'target':target, 'analysis':analysis, 'active':active, 'gui_pid':gui.pid, 'xvfb_pid':xvfb.pid, 'actions':[]}
         STATE.write_text(json.dumps(state, indent=2))
         print(STATE, flush=True)
         try:
@@ -80,9 +80,9 @@ else:
         state['actions'].append(entry); STATE.write_text(json.dumps(state, indent=2)); print(json.dumps(entry, indent=2))
     if a.stop:(OUT / 'stop').touch()
     if a.verify or a.checkpoint or a.check_cancel:
-        vault = Path(env['PA_VAULT_HOME'])
+        vault = Path(env['PEDRI_HOME'])
         def cli(*args):
-            r = subprocess.run([str(ROOT / 'build/pa-vault'), '--vault', str(vault), *args], env=env, text=True, capture_output=True, check=True)
+            r = subprocess.run([str(ROOT / 'build/pedri'), '--vault', str(vault), *args], env=env, text=True, capture_output=True, check=True)
             return json.loads(r.stdout)
         target = cli('show', state['target']['id'], '--analysis', state['analysis']['id'])
         if a.checkpoint:

@@ -24,7 +24,7 @@ from another analysis, or a group/hint mismatch is rejected atomically.
 The CLI equivalent uses existing identifiers, not titles:
 
 ```sh
-build/pa-vault --vault VAULT move EVIDENCE_ID \
+build/pedri --vault VAULT move EVIDENCE_ID \
   --analysis ANALYSIS_ID --hint HINT_ID --group GROUP_ID
 ```
 
@@ -35,7 +35,7 @@ not create an extra revision.
 
 ## Choose a destination when capturing from Paraver
 
-In the patched Paraver GUI, use **Run → Save evidence…**. After choosing the
+In the patched Paraver GUI, use **Run → Save evidence to PEDRI…**. After choosing the
 analysis and any required numerical interpretations, choose a destination hint
 and behavior/effect group. Existing choices display IDs to distinguish duplicate
 titles. The group choices are restricted to the selected hint.
@@ -80,9 +80,9 @@ forwarding can otherwise send a launch to the older GUI.
   independently read back through the CLI.
 - Real wx dialog tests run under private Xvfb, including existing/new destinations,
   empty hierarchy, duplicate titles, invalid titles, cancellation, and foreign
-  ownership rejection. Configure `PA_VAULT_WX_CONFIG`, `PA_VAULT_WX_PREFIX`, and
-  `PA_VAULT_XVFB` when the SDK/tools are not on the normal search path.
-- A complete native **Run → Save evidence…** capture was exercised on isolated
+  ownership rejection. Configure `PEDRI_WX_CONFIG`, `PEDRI_WX_PREFIX`, and
+  `PEDRI_XVFB` when the SDK/tools are not on the normal search path.
+- A complete native **Run → Save evidence to PEDRI…** capture was exercised on isolated
   HOME/Xvfb using the rebuilt GUI. It selected an existing hint/group in a
   non-active analysis and retained the globally active analysis. Independent
   readback checked the CFG, PNG, CSV, legend, sizes/checksums, and categorical

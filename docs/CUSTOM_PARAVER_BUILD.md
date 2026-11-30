@@ -14,7 +14,7 @@ From the project root:
 
 The launcher sets the private runtime library paths, `PARAVER_HOME`, the vault CLI
 on `PATH`, and the custom `PARAMEDIR` (unless already explicitly configured).
-Optionally set `PA_VAULT_HOME` to an initialized vault before launching; otherwise
+Optionally set `PEDRI_HOME` to an initialized vault before launching; otherwise
 the capture dialogue asks for the vault directory.
 
 **Close any old Paraver instance first**, or disable Paraver's single-instance
@@ -22,11 +22,11 @@ preference. The stock single-instance mechanism can otherwise forward the launch
 to the old, unpatched process. The build deliberately leaves an existing GUI alone.
 
 In the patched GUI, right-click the timeline or histogram and select
-**Run → Save evidence…**. For numerical windows, select the required categorical
+**Run → Save evidence to PEDRI…**. For numerical windows, select the required categorical
 table, interval histogram, or single-value interpretation. The initial placeholder
 is not a default interpretation and does not save evidence if left unchanged.
 
-To append views, choose **Run → Add views to existing evidence…**, confirm the
+To append views, choose **Run → Add views to existing PEDRI evidence…**, confirm the
 analysis, and select the existing evidence by title/ID and placement. Its title
 and hierarchy are retained. The same numerical interpretation step applies.
 See [append capture](EVIDENCE_APPEND.md).
@@ -66,7 +66,7 @@ resolver-iterator APIs to `io_context` and resolver results.
   wx/SDL dependencies even though the main binary also contains rpaths.
 - An actual GUI session in an isolated Xvfb display opened the authored transfer
   fixture and displayed Device-to-host `4096` and Host-to-device `2048`.
-- The real **Run → Save evidence…** dialogue saved a CFG, a valid PNG, and raw
+- The real **Run → Save evidence to PEDRI…** dialogue saved a CFG, a valid PNG, and raw
   numerical CSV into a disposable vault, preserving those labels/values and the
   explicit categorical-table interpretation. This is not merely an object build
   or scripted stand-in dialogue test.

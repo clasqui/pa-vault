@@ -10,8 +10,8 @@ import unittest
 from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = Path(os.environ.get('PA_VAULT_BIN', ROOT/'build/pa-vault')).resolve()
-WEB = Path(os.environ.get('PA_VAULT_WEB_BIN', CLI.with_name('pa-vault-web')))
+CLI = Path(os.environ.get('PEDRI_BIN', ROOT/'build/pedri')).resolve()
+WEB = Path(os.environ.get('PEDRI_WEB_BIN', CLI.with_name('pedri-web')))
 
 
 class EvidenceLinksWeb(unittest.TestCase):

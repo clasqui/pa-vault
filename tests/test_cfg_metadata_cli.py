@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-BIN = os.environ.get('PA_VAULT_BIN', str(Path(__file__).resolve().parents[1] / 'build/pa-vault'))
+BIN = os.environ.get('PEDRI_BIN', str(Path(__file__).resolve().parents[1] / 'build/pedri'))
 CFG = '''#ParaverCFG
 ConfigFile.Version: 3.4
 ConfigFile.NumWindows: 1

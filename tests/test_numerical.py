@@ -1,7 +1,7 @@
 import json, os, pathlib, subprocess, tempfile, unittest, shutil
 from numerical_fixture import make_transfer_fixture
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-BIN = os.environ.get('PA_VAULT_BIN', str(ROOT/'build/pa-vault'))
+BIN = os.environ.get('PEDRI_BIN', str(ROOT/'build/pedri'))
 class Numerical(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(dir=os.environ.get('TMPDIR')); self.root=pathlib.Path(self.tmp.name); self.v=self.root/'vault'

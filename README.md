@@ -1,6 +1,6 @@
-# PA Vault
+# PEDRI
 
-C++17 evidence storage for performance analysis, with a Paraver capture extension and a local browser interface.
+**PEDRI — Performance Evidence Documentation, Reasoning, and Insight** is a C++17 evidence store for performance analysis, with a Paraver capture extension and a local browser interface.
 
 The hierarchy is **analysis → hint → behavior/effect group → evidence → views**. An analysis contains the investigation of one application, its code name/programming model/execution environment, and recommendations linked to one or more evidences. Core counts, compiler settings, and other experiment-specific metadata are intentionally not analysis fields. See [analyses and linked recommendations](docs/ANALYSES.md).
 
@@ -12,7 +12,7 @@ An evidence with one view is a single observation; an evidence with several view
 - Move existing evidence with **Move evidence** in the browser inspector or `move EVIDENCE_ID --group GROUP_ID`. Native Paraver capture also lets you choose the destination hint and group before exporting. See [evidence destinations](docs/EVIDENCE_DESTINATIONS.md).
 - Connect findings with directed **Evidence connections**, independently of their hint/group placement, and follow them in **Connections**. Branches, multiple parents, and cycles are supported. See [reasoning links](docs/EVIDENCE_LINKS.md).
 - Evidence inspectors provide **Copy permalink** and a visible permalink for notes/reports. URLs restore the owning analysis and evidence on reload and browser Back/Forward. See [browser navigation](docs/BROWSER_NAVIGATION.md).
-- Paraver **Run → Add views to existing evidence…** selects an existing destination and preserves its title and placement; **Save evidence…** still creates new evidence. See [append capture](docs/EVIDENCE_APPEND.md).
+- Paraver **Run → Add views to existing PEDRI evidence…** selects an existing destination and preserves its title and placement; **Save evidence to PEDRI…** still creates new evidence. See [append capture](docs/EVIDENCE_APPEND.md).
 - Numerical displays use representative precision, including at most two percentage decimals, with exact originals available in tooltips and exports. See [numerical presentation](docs/NUMERICAL_PRESENTATION.md).
 
 ## Build and test
@@ -25,6 +25,12 @@ cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
+The canonical executables are `pedri` and `pedri-web`; the core library is
+`pedri_core`, with public headers under `include/pedri` and C++ namespace `pedri`.
+`./build/pedri --help` and `./build/pedri --version` return JSON product identity
+without opening a vault. `cmake --install build --prefix /your/prefix` installs
+both executables.
+
 `paramedir` is needed only for numerical regeneration. Set `PARAMEDIR=/absolute/path/to/paramedir` if it is not on `PATH`. The optional real-renderer acceptance test skips when `paramedir` is unavailable.
 
 ## Start a vault
@@ -34,23 +40,36 @@ The custom Paraver is built locally. Launch it with `./scripts/paraver-evidence.
 See [custom build, launch, and GUI verification](docs/CUSTOM_PARAVER_BUILD.md).
 
 ```sh
-export PA_VAULT_HOME="$HOME/performance-evidence"
-./build/pa-vault init
-./build/pa-vault analysis create --title 'Application performance analysis' \
+export PEDRI_HOME="$HOME/performance-evidence"
+./build/pedri init
+./build/pedri analysis create --title 'Application performance analysis' \
   --code-name 'My application' --programming-model 'MPI + CUDA' \
   --execution-environment 'MareNostrum 5'
-./build/pa-vault hint create --title 'Communication efficiency' \
+./build/pedri hint create --title 'Communication efficiency' \
   --justification 'Efficiency decreases when increasing the rank count'
-./build/pa-vault group create --hint 'Communication efficiency' \
+./build/pedri group create --hint 'Communication efficiency' \
   --title 'Data movement structure'
 ```
 
-Every CLI command returns JSON. Global `--vault DIRECTORY` overrides `PA_VAULT_HOME`; without either, the CLI uses `./pa-vault-data`. Creating an analysis selects it as active; use `analysis use ANALYSIS_ID` to switch or pass `--analysis ANALYSIS_ID` explicitly on scoped commands. IDs printed by commands are opaque identifiers; use the actual returned ID rather than the illustrative placeholders below.
+Every CLI command returns JSON. Global `--vault DIRECTORY` overrides `PEDRI_HOME`; without an explicit home, the CLI normally uses `./pedri-data` (see compatibility below). Creating an analysis selects it as active; use `analysis use ANALYSIS_ID` to switch or pass `--analysis ANALYSIS_ID` explicitly on scoped commands. IDs printed by commands are opaque identifiers; use the actual returned ID rather than the illustrative placeholders below.
+
+## Compatibility with existing installations
+
+- `PEDRI_HOME` and `PEDRI_PARAVER` take precedence over the supported legacy
+  `PA_VAULT_HOME` and `PA_VAULT_PARAVER` variables, respectively. Explicit
+  `--vault` and `--paraver` options take precedence over environment variables.
+- With no explicit home configured, the default is `./pedri-data`. If that new
+  default does not exist and an old `./pa-vault-data` directory is present, PEDRI
+  uses the old directory rather than creating a separate empty store.
+- The branding change leaves the storage schema, record IDs, and managed assets
+  unchanged; an existing store does not need a branding migration.
+- Historical checkout and worktree paths in the verification notes are retained
+  literally; those directories have not been renamed.
 
 ## Capture a saved Paraver view
 
 ```sh
-./build/pa-vault capture \
+./build/pedri capture \
   --title 'Long host-to-device copies' \
   --hint 'Communication efficiency' --group 'Data movement structure' \
   --trace /path/to/run.prv --cfg /path/to/current-view.cfg \
@@ -63,7 +82,7 @@ The CFG and artifact are copied into the vault; the trace is **not** copied. For
 Append another view to the same evidence to build a synced/comparative observation:
 
 ```sh
-./build/pa-vault capture --evidence EVIDENCE_ID --title 'Additional view' \
+./build/pedri capture --evidence EVIDENCE_ID --title 'Additional view' \
   --trace /path/to/another-run.prv --cfg /path/to/another-view.cfg \
   --artifact /path/to/another-view.png --kind timeline
 ```
@@ -73,23 +92,23 @@ This can capture memory-copy durations and sizes from one trace, or the same win
 ## Consult and maintain evidence
 
 ```sh
-./build/pa-vault list
-./build/pa-vault list --type hint
-./build/pa-vault list --type group
-./build/pa-vault search 'copies'
-./build/pa-vault show EVIDENCE_ID
-./build/pa-vault edit EVIDENCE_ID \
+./build/pedri list
+./build/pedri list --type hint
+./build/pedri list --type group
+./build/pedri search 'copies'
+./build/pedri show EVIDENCE_ID
+./build/pedri edit EVIDENCE_ID \
   --notes 'Observed on both runs' \
   --tags 'gpu,copies,confirmed'
-./build/pa-vault recommendation create --title 'Overlap independent copies' \
+./build/pedri recommendation create --title 'Overlap independent copies' \
   --notes 'Supported by the observed transfer serialization' --evidences EVIDENCE_ID
-./build/pa-vault list --type recommendation
-./build/pa-vault history EVIDENCE_ID
-./build/pa-vault verify
-./build/pa-vault export --output analysis.json
-./build/pa-vault open EVIDENCE_ID
+./build/pedri list --type recommendation
+./build/pedri history EVIDENCE_ID
+./build/pedri verify
+./build/pedri export --output analysis.json
+./build/pedri open EVIDENCE_ID
 # Or reopen one view only:
-./build/pa-vault open EVIDENCE_ID --view VIEW_ID
+./build/pedri open EVIDENCE_ID --view VIEW_ID
 ```
 
 Search matches evidence titles, notes, recommendations, and tags. Notes-only evidence can be created using `create --title TITLE --notes TEXT`. Hints and behavior groups can also be edited/deleted using `--type hint` or `--type group`; deleting a parent with children is refused. Deletion retains revision history and its managed files rather than immediately erasing evidence bytes.
@@ -97,7 +116,7 @@ Search matches evidence titles, notes, recommendations, and tags. Notes-only evi
 To move a trace reference or explicitly accept a changed trace:
 
 ```sh
-./build/pa-vault relink VIEW_ID --trace /new/path/to/run.prv
+./build/pedri relink VIEW_ID --trace /new/path/to/run.prv
 ```
 
 Trace changes are checked using file size and nanosecond modification time, not a full hash of potentially terabyte-scale traces. This detects ordinary changes, but does not prove unchanged trace contents when file metadata has been deliberately preserved. Keep the trace's `.pcf` and `.row` files beside it.
@@ -105,9 +124,9 @@ Trace changes are checked using file size and nanosecond modification time, not 
 ## Regenerate numerical evidence
 
 ```sh
-./build/pa-vault regenerate EVIDENCE_ID
+./build/pedri regenerate EVIDENCE_ID
 # Or choose a renderer explicitly:
-./build/pa-vault regenerate EVIDENCE_ID --paramedir /path/to/paramedir
+./build/pedri regenerate EVIDENCE_ID --paramedir /path/to/paramedir
 ```
 
 Regeneration invokes the real renderer with an argument vector, discovers its actual output files, and stores numerical results with executable/version/argument provenance. Existing captured images remain available. A failed generation leaves the previous evidence unchanged. Historical revisions retain earlier generated artifacts.
@@ -119,8 +138,8 @@ Regeneration invokes the real renderer with an argument vector, discovers its ac
 After initializing the vault:
 
 ```sh
-./build/pa-vault-web --vault "$PA_VAULT_HOME" \
-  --cli "$PWD/build/pa-vault" --port 8765
+./build/pedri-web --vault "$PEDRI_HOME" \
+  --cli "$PWD/build/pedri" --port 8765
 ```
 
 Open the loopback address printed by the server. The interface supports selecting/creating/editing analyses, analysis-level recommendations with evidence links, searching and filtering by hint/group, viewing saved images and CFG/data files, editing interpretations/tags, numerical regeneration, and reopening a whole evidence or individual view in Paraver. The native GUI opens on the web server's machine/graphical session. See [open-in-Paraver controls and launcher configuration](docs/OPEN_IN_PARAVER.md). Evidence capture and hint/group creation are available through the CLI and Paraver integration.
@@ -144,7 +163,7 @@ Adding the new application to `PATH` is necessary for Paraver to launch it:
 
 ```sh
 export PATH="$PWD/build:$PATH"
-export PA_VAULT_HOME="$HOME/performance-evidence"
+export PEDRI_HOME="$HOME/performance-evidence"
 # Launch the rebuilt Paraver from this environment.
 ```
 

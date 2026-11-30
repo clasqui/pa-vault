@@ -1,7 +1,7 @@
 """Real wx modal destination dialogs on a private Xvfb display.
 
-Set PA_VAULT_WX_CONFIG to a relocated wx config, PA_VAULT_WX_PREFIX to
-its SDK prefix, PA_VAULT_XVFB to Xvfb, and PA_VAULT_BIN to the real CLI.
+Set PEDRI_WX_CONFIG to a relocated wx config, PEDRI_WX_PREFIX to
+its SDK prefix, PEDRI_XVFB to Xvfb, and PEDRI_BIN to the real CLI.
 No analyst GUI or HOME is touched. This tests hierarchy selection, not capture.
 """
 import json
@@ -22,18 +22,18 @@ class NativeDestination(unittest.TestCase):
         source = SOURCE.read_text()
         self.assertIn('static bool selectEvidenceHierarchy(', source,
                       'native capture needs a reusable hierarchy selection helper')
-        wx_config = os.environ.get('PA_VAULT_WX_CONFIG') or shutil.which('wx-config')
-        xvfb = os.environ.get('PA_VAULT_XVFB') or shutil.which('Xvfb')
+        wx_config = os.environ.get('PEDRI_WX_CONFIG') or shutil.which('wx-config')
+        xvfb = os.environ.get('PEDRI_XVFB') or shutil.which('Xvfb')
         if not wx_config or not xvfb:
             self.skipTest('wxWidgets GUI SDK and Xvfb required')
         config = [wx_config]
-        if os.environ.get('PA_VAULT_WX_PREFIX'):
-            config.append('--prefix=' + os.environ['PA_VAULT_WX_PREFIX'])
+        if os.environ.get('PEDRI_WX_PREFIX'):
+            config.append('--prefix=' + os.environ['PEDRI_WX_PREFIX'])
         flags = shlex.split(subprocess.check_output([*config, '--cxxflags'], text=True))
-        if os.environ.get('PA_VAULT_WX_PREFIX'):
-            flags.append('-I' + os.environ['PA_VAULT_WX_PREFIX'] + '/include')
+        if os.environ.get('PEDRI_WX_PREFIX'):
+            flags.append('-I' + os.environ['PEDRI_WX_PREFIX'] + '/include')
         libs = shlex.split(subprocess.check_output([*config, '--libs'], text=True))
-        cli = Path(os.environ.get('PA_VAULT_BIN', ROOT / 'build/pa-vault')).resolve()
+        cli = Path(os.environ.get('PEDRI_BIN', ROOT / 'build/pedri')).resolve()
         self.assertTrue(cli.exists(), 'build the real CLI first')
         parsing = source[source.index('static wxString evidenceIdFromCaptureOutput('):source.index('struct EvidenceAnalysisChoice')]
         helper = source[source.index('struct EvidenceHierarchyChoice'):source.index('static TScaleImageType evidenceScaleType')]

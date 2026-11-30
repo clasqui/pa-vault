@@ -11,7 +11,7 @@ import unittest
 from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = Path(os.environ.get('PA_VAULT_BIN', ROOT/'build/pa-vault'))
+CORE = Path(os.environ.get('PEDRI_BIN', ROOT/'build/pedri'))
 
 class WebTests(unittest.TestCase):
     def test_fresh_browser_initializes_default_before_listing_analyses(self):
@@ -45,7 +45,7 @@ function $() { return {}; }
     def setUpClass(cls):
         cls.temp = tempfile.TemporaryDirectory(prefix='pa-web-', dir=os.environ.get('TMPDIR'))
         cls.base = Path(cls.temp.name)
-        cls.binary = cls.base / 'pa-vault-web'
+        cls.binary = cls.base / 'pedri-web'
         source = ROOT / 'src/web.cpp'
         assert source.exists(), 'Local HTTP server has not been implemented'
         subprocess.run(['g++', '-std=c++17', '-Wall', '-Wextra', '-Werror', str(source), '-o', str(cls.binary), '-pthread'], check=True)
@@ -253,7 +253,7 @@ assert.equal(selected,null);assert.equal(nodes['#main'].textContent,'New scope')
     def test_list_and_index(self):
         status,body,headers=self.req('/')
         self.assertEqual(status,200)
-        self.assertIn(b'PA Vault',body)
+        self.assertIn(b'PEDRI',body)
         self.assertIn('Content-Security-Policy',headers)
         status,body,_=self.req('/api/list')
         self.assertEqual(status,200)

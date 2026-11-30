@@ -1,6 +1,6 @@
 """Opt-in read-only acceptance with the user's LaceLitho CFGs/traces.
 
-PA_VAULT_LACELITHO_DIR points to GPU_PA. Originals are never edited; renderer
+PEDRI_LACELITHO_DIR points to GPU_PA. Originals are never edited; renderer
 outputs and the test vault are confined to a temporary directory.
 """
 import csv
@@ -14,12 +14,12 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = Path(os.environ.get('PA_VAULT_BIN', ROOT/'build/pa-vault'))
-INPUT = os.environ.get('PA_VAULT_LACELITHO_DIR')
+CLI = Path(os.environ.get('PEDRI_BIN', ROOT/'build/pedri'))
+INPUT = os.environ.get('PEDRI_LACELITHO_DIR')
 PARAMEDIR = shutil.which(os.environ.get('PARAMEDIR','paramedir'))
 
 
-@unittest.skipUnless(INPUT and PARAMEDIR, 'Set PA_VAULT_LACELITHO_DIR and install paramedir')
+@unittest.skipUnless(INPUT and PARAMEDIR, 'Set PEDRI_LACELITHO_DIR and install paramedir')
 class LaceLithoInputs(unittest.TestCase):
     def test_actual_cfg_table_and_multi_trace_scalar_comparison(self):
         source = Path(INPUT)

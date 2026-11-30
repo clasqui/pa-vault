@@ -1,4 +1,4 @@
-# Performance-analysis evidence architecture
+# PEDRI architecture
 
 ## Domain
 
@@ -51,7 +51,7 @@ File digests identify captured bytes and permit integrity verification. Hashes a
 
 The integration extends the existing external-tool/context-menu architecture instead of patching CFG semantics. It must handle timeline and histogram entry points. Export uses Paraver's CFG serialization so derived-window dependencies, filtering, object selections, zoom, semantic functions, and histogram settings remain under Paraver's control. Snapshot export uses Paraver's existing rendering implementation.
 
-The handoff to `pa-vault` is an argv-based process invocation, not a shell command assembled from trace names or annotations. Import copies the CFG and artifact before temporary capture files are removed. Failed handoffs preserve capture files and display diagnostics so the analyst can recover them.
+The handoff to `pedri` is an argv-based process invocation, not a shell command assembled from trace names or annotations. Import copies the CFG and artifact before temporary capture files are removed. Failed handoffs preserve capture files and display diagnostics so the analyst can recover them.
 
 Capture chooses a destination analysis before export and passes that explicit
 analysis ID on every imported view. Choosing another capture destination does not

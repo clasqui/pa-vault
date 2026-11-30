@@ -28,7 +28,7 @@ def function(text, signature):
 def test_evidence_is_in_run_menu_for_timelines_histograms_and_multiselection():
     source = (GUI / "src/popupmenu.cpp").read_text()
     body = function(source, "void gPopUpMenu::buildPopUpRunApp()")
-    assert '"Save evidence' in body
+    assert '"Save evidence to PEDRI…"' in body
     assert "&gPopUpMenu::OnPopUpSaveEvidence" in body
     # The old external apps are timeline-specific, evidence must not be.
     assert body.index("ID_MENU_SAVE_EVIDENCE") < body.index("if( typeDataPopup")
@@ -54,10 +54,10 @@ def test_capture_exports_real_cfg_and_snapshot_then_imports_synchronously():
     assert "wxEXEC_NOEVENTS" in body  # avoid state changes during grouped import
     assert "wxExecute( argv.data()," in body  # argv overload: never shell parsing
     assert "std::vector< const wxChar * > argv" in body
-    for token in ("pa-vault", "--vault", "capture", "--title", "--trace", "--cfg",
+    for token in ("pedri", "--vault", "capture", "--title", "--trace", "--cfg",
                   "--artifact", "--kind", "--hint-id", "--group-id", "--evidence"):
         assert f'"{token}"' in body
-    assert "PA_VAULT_HOME" in body
+    assert "PEDRI_HOME" in body
     assert "wxDirDialog" in body
     assert "wxFileName::CreateTempFileName" in body
     assert "wxFileName::Rmdir" in body
@@ -124,7 +124,7 @@ def test_native_interpretation_preflight_cancels_whole_batch_and_skips_timelines
         raise unittest.SkipTest("C++ compiler not installed")
     body = function((GUI / "src/popupmenu.cpp").read_text(), "void gPopUpMenu::OnPopUpSaveEvidence(")
     preflight = body[body.index("std::vector< int > interpretations"):body.index("// Resolve destination hint")]
-    with tempfile.TemporaryDirectory(prefix="pa-vault-choice-", dir=os.environ.get("TMPDIR")) as folder:
+    with tempfile.TemporaryDirectory(prefix="pedri-choice-", dir=os.environ.get("TMPDIR")) as folder:
         cpp = Path(folder) / "choices.cpp"
         cpp.write_text(r'''
 #include <vector>
@@ -182,7 +182,7 @@ def test_native_histogram_raw_precision_round_trips_small_and_large_values():
     source = (ROOT / "wxparaver-4.12.0/src/paraver-kernel/api/textoutput.cpp").read_text()
     body = function(source, "void TextOutput::dumpHistogram(")
     precision = body[body.index("outputFile << fixed;"):body.index("numPlanes  =")]
-    with tempfile.TemporaryDirectory(prefix="pa-vault-precision-", dir=os.environ.get("TMPDIR")) as folder:
+    with tempfile.TemporaryDirectory(prefix="pedri-precision-", dir=os.environ.get("TMPDIR")) as folder:
         cpp = Path(folder) / "precision.cpp"
         cpp.write_text('#include <sstream>\n#include <limits>\n#include <iomanip>\n#include <cstdlib>\n'
                        'using namespace std; using TSemanticValue=double;\n'
@@ -212,7 +212,7 @@ def test_native_histogram_export_reports_open_and_late_write_failures():
     # Exercise the real stream-opening setup and final close. /dev/full accepts
     # open but fails buffered writes, even if a nonempty partial file exists.
     opening = body[body.index('if( strOutputFile.rfind('):body.index('outputFile << fixed;')]
-    with tempfile.TemporaryDirectory(prefix="pa-vault-write-", dir=os.environ.get("TMPDIR")) as folder:
+    with tempfile.TemporaryDirectory(prefix="pedri-write-", dir=os.environ.get("TMPDIR")) as folder:
         cpp = Path(folder) / "write.cpp"
         cpp.write_text('#include <fstream>\n#include <string>\nusing namespace std;\n'
                        'int main(int argc,char **argv){string strOutputFile=argv[1]; ofstream outputFile; '
@@ -283,13 +283,13 @@ def test_capture_rejects_views_with_pending_recalculation_or_redraw():
 def test_native_wx_argv_keeps_hostile_values_literal_and_propagates_exit_status():
     """Run the real wxExecute argv fragment against an argv-recording child.
 
-    Optional: wx-config, or PA_VAULT_WX_CXXFLAGS / PA_VAULT_WX_LIBS. This
+    Optional: wx-config, or PEDRI_WX_CXXFLAGS / PEDRI_WX_LIBS. This
     exercises native process launch, not the GUI or the real vault importer.
     """
     wx_config = shutil.which("wx-config")
-    if "PA_VAULT_WX_CXXFLAGS" in os.environ:
-        cxxflags = shlex.split(os.environ["PA_VAULT_WX_CXXFLAGS"])
-        libs = shlex.split(os.environ["PA_VAULT_WX_LIBS"])
+    if "PEDRI_WX_CXXFLAGS" in os.environ:
+        cxxflags = shlex.split(os.environ["PEDRI_WX_CXXFLAGS"])
+        libs = shlex.split(os.environ["PEDRI_WX_LIBS"])
     elif wx_config:
         cxxflags = shlex.split(subprocess.check_output([wx_config, "--cxxflags"], text=True))
         libs = shlex.split(subprocess.check_output([wx_config, "--libs", "base"], text=True))
@@ -298,7 +298,7 @@ def test_native_wx_argv_keeps_hostile_values_literal_and_propagates_exit_status(
     compiler = shutil.which("g++")
     if not compiler:
         raise unittest.SkipTest("C++ compiler not installed")
-    temporary = tempfile.TemporaryDirectory(prefix="pa-vault-native-", dir=os.environ.get("TMPDIR"))
+    temporary = tempfile.TemporaryDirectory(prefix="pedri-native-", dir=os.environ.get("TMPDIR"))
     tmp_path = Path(temporary.name)
     body = function((GUI / "src/popupmenu.cpp").read_text(), "void gPopUpMenu::OnPopUpSaveEvidence(")
     start = body.index("wxProcess process;")
@@ -316,7 +316,7 @@ def test_native_wx_argv_keeps_hostile_values_literal_and_propagates_exit_status(
     built = subprocess.run([compiler, "-std=c++17", *cxxflags, str(harness), "-o", str(binary), *libs],
                            capture_output=True, text=True)
     assert built.returncode == 0, built.stderr
-    child = tmp_path / "pa-vault"
+    child = tmp_path / "pedri"
     child.write_text('#!/usr/bin/python3\nimport json,os,sys\n'
                      'open(os.environ["ARGV_LOG"],"w").write(json.dumps(sys.argv[1:]))\n'
                      'sys.exit(int(os.environ.get("CHILD_STATUS","0")))\n')
@@ -330,7 +330,7 @@ def test_native_wx_argv_keeps_hostile_values_literal_and_propagates_exit_status(
               "--label", "Original window [trace ' λ.prv]", "--metric", "# Bytes sent", "--unit", "bytes"]
     for status in (0, 7):
         env["CHILD_STATUS"] = str(status)
-        run = subprocess.run([str(binary), "pa-vault", *values], env=env, cwd=tmp_path,
+        run = subprocess.run([str(binary), "pedri", *values], env=env, cwd=tmp_path,
                              capture_output=True, text=True)
         assert run.returncode == status, run.stderr
         assert json.loads(log.read_text()) == values
@@ -437,21 +437,21 @@ def test_native_analysis_preflight_maps_real_cli_and_cancel_creates_no_exports()
     wx_config = shutil.which("wx-config")
     if not compiler:
         raise unittest.SkipTest("C++ compiler not installed")
-    if "PA_VAULT_WX_CXXFLAGS" in os.environ:
-        cxxflags = shlex.split(os.environ["PA_VAULT_WX_CXXFLAGS"])
-        libs = shlex.split(os.environ["PA_VAULT_WX_LIBS"])
+    if "PEDRI_WX_CXXFLAGS" in os.environ:
+        cxxflags = shlex.split(os.environ["PEDRI_WX_CXXFLAGS"])
+        libs = shlex.split(os.environ["PEDRI_WX_LIBS"])
     elif wx_config:
         cxxflags = shlex.split(subprocess.check_output([wx_config, "--cxxflags"], text=True))
         libs = shlex.split(subprocess.check_output([wx_config, "--libs", "base"], text=True))
     else:
         raise unittest.SkipTest("wxWidgets development headers/config not installed")
-    cli = Path(os.environ.get("PA_VAULT_BIN", ROOT / "build/pa-vault")).resolve()
-    assert cli.exists(), "Build pa-vault before running the real analysis protocol test"
+    cli = Path(os.environ.get("PEDRI_BIN", ROOT / "build/pedri")).resolve()
+    assert cli.exists(), "Build pedri before running the real analysis protocol test"
     source = (GUI / "src/popupmenu.cpp").read_text()
     helpers = source[source.index("static wxString evidenceIdFromCaptureOutput("):source.index("struct EvidenceHierarchyChoice")]
     body = function(source, "void gPopUpMenu::OnPopUpSaveEvidence(")
     preflight = body[body.index("// Resolve the destination analysis"):body.index("// Interpretation is analyst intent")]
-    with tempfile.TemporaryDirectory(prefix="pa-vault-analysis-", dir=os.environ.get("TMPDIR")) as folder:
+    with tempfile.TemporaryDirectory(prefix="pedri-analysis-", dir=os.environ.get("TMPDIR")) as folder:
         root = Path(folder)
         vault = root / "vault ' λ ; $(touch BAD)"
         vault.mkdir()
@@ -504,7 +504,7 @@ int main(int argc,char **argv){
         binary = root / "analysis"
         built = subprocess.run([compiler, "-std=c++17", *cxxflags, str(cpp), "-o", str(binary), *libs], capture_output=True, text=True)
         assert built.returncode == 0, built.stderr
-        wrapper = root / "pa-vault"
+        wrapper = root / "pedri"
         log = root / "queries.json"
         wrapper.write_text('#!/usr/bin/python3\nimport os,sys,json\nfrom pathlib import Path\n'
                            'p=Path(os.environ["QUERY_LOG"]); calls=json.loads(p.read_text()) if p.exists() else []\n'

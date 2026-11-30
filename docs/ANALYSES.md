@@ -35,13 +35,13 @@ recommendation links are removed or changed.
 ## CLI workflow
 
 ```sh
-./build/pa-vault analysis create \
+./build/pedri analysis create \
   --title 'Application communication investigation' \
   --code-name 'My application' \
   --programming-model 'MPI + CUDA' \
   --execution-environment 'MareNostrum 5'
-./build/pa-vault analysis current
-./build/pa-vault list --type analysis
+./build/pedri analysis current
+./build/pedri list --type analysis
 ```
 
 Creating an analysis selects it as the active CLI analysis. Its returned `id` is
@@ -51,15 +51,15 @@ active analysis by default. Pass `--analysis ANALYSIS_ID` to operate explicitly 
 another analysis without changing that default.
 
 ```sh
-./build/pa-vault hint create --analysis ANALYSIS_ID \
+./build/pedri hint create --analysis ANALYSIS_ID \
   --title 'Communication efficiency' --justification 'Poor scaling'
-./build/pa-vault group create --analysis ANALYSIS_ID \
+./build/pedri group create --analysis ANALYSIS_ID \
   --hint 'Communication efficiency' --title 'Data movement structure'
-./build/pa-vault capture --analysis ANALYSIS_ID \
+./build/pedri capture --analysis ANALYSIS_ID \
   --title 'Serialized transfers' --hint 'Communication efficiency' \
   --group 'Data movement structure' \
   --trace /path/to/run.prv --cfg /path/to/view.cfg --artifact /path/to/view.png
-./build/pa-vault recommendation create --analysis ANALYSIS_ID \
+./build/pedri recommendation create --analysis ANALYSIS_ID \
   --title 'Overlap independent transfers' \
   --notes 'The transfer structure and duration comparison support this change' \
   --evidences EVIDENCE_ID_1,EVIDENCE_ID_2
@@ -69,11 +69,11 @@ Use actual returned IDs in place of the uppercase placeholders. Recommendation
 links accept a comma-separated set of evidence IDs, not view IDs or trace names.
 
 ```sh
-./build/pa-vault list --type recommendation --analysis ANALYSIS_ID
-./build/pa-vault edit RECOMMENDATION_ID --type recommendation \
+./build/pedri list --type recommendation --analysis ANALYSIS_ID
+./build/pedri edit RECOMMENDATION_ID --type recommendation \
   --analysis ANALYSIS_ID --notes 'Refined action' --evidences EVIDENCE_ID_2
-./build/pa-vault edit ANALYSIS_ID --type analysis --code-name 'Renamed application'
-./build/pa-vault export --analysis ANALYSIS_ID --output /path/outside/vault/analysis.json
+./build/pedri edit ANALYSIS_ID --type analysis --code-name 'Renamed application'
+./build/pedri export --analysis ANALYSIS_ID --output /path/outside/vault/analysis.json
 ```
 
 Duplicate hint/group titles in separate analyses remain separate. Supplying a
@@ -92,7 +92,7 @@ analysis-level recommendation editor with evidence links. Switching analyses
 changes the hierarchy, evidence/search results, and recommendations together.
 Opening an evidence shows the recommendations that cite it.
 
-Paraver's **Run → Save evidence…** asks for the destination analysis before
+Paraver's **Run → Save evidence to PEDRI…** asks for the destination analysis before
 exporting files. The selected analysis ID is passed on every view import. This
 choice does not silently change the CLI's active analysis.
 

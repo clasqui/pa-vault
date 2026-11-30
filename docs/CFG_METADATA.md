@@ -23,9 +23,9 @@ the same information as the command response.
 Use the existing commands, for example:
 
 ```sh
-build/pa-vault --vault /path/to/vault show ev-EXISTING-ID
-build/pa-vault --vault /path/to/vault list --type evidence
-build/pa-vault --vault /path/to/vault export --output /path/to/evidence.json
+build/pedri --vault /path/to/vault show ev-EXISTING-ID
+build/pedri --vault /path/to/vault list --type evidence
+build/pedri --vault /path/to/vault export --output /path/to/evidence.json
 ```
 
 The browser shows a **Saved configuration** section alongside each view. It
@@ -121,5 +121,5 @@ source of truth.
 production browser rendering. `tests/test_cfg_metadata_oracle.py` optionally
 compiles `tests/cfg_kernel_oracle.cpp` against the matching custom Paraver kernel
 and compares configured names, time ranges, and filter IDs/operators with the
-real `CFGLoader`. Set `PA_VAULT_LACELITHO_DIR` to also verify the original user CFG
+real `CFGLoader`. Set `PEDRI_LACELITHO_DIR` to also verify the original user CFG
 and trace without changing either input.

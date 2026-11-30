@@ -1384,9 +1384,9 @@ void gPopUpMenu::buildPopUpMenuSync()
 
 void gPopUpMenu::buildPopUpRunApp()
 {
-  this->buildItem( popUpMenuRun, _( "Save evidence..." ), wxITEM_NORMAL,
+  this->buildItem( popUpMenuRun, _( "Save evidence to PEDRI…" ), wxITEM_NORMAL,
                    &gPopUpMenu::OnPopUpSaveEvidence, ID_MENU_SAVE_EVIDENCE );
-  this->buildItem( popUpMenuRun, _( "Add views to existing evidence..." ), wxITEM_NORMAL,
+  this->buildItem( popUpMenuRun, _( "Add views to existing PEDRI evidence…" ), wxITEM_NORMAL,
                    &gPopUpMenu::OnPopUpSaveEvidence, ID_MENU_APPEND_EVIDENCE );
   if( typeDataPopup == PopUpMenuType::POPUP_MENU_TYPE_TIMELINE_SINGLE )
   {
@@ -3429,7 +3429,7 @@ static bool selectEvidenceHierarchy( wxWindow *parent, const wxString &analysis,
   hint.clear(); group.clear();
   auto invalid = [ & ]()
   {
-    if( error ) *error = _( "pa-vault returned invalid destination hierarchy JSON. No exports were created." );
+    if( error ) *error = _( "PEDRI returned invalid destination hierarchy JSON. No exports were created." );
     return false;
   };
   wxString output;
@@ -3459,7 +3459,7 @@ static bool selectEvidenceHierarchy( wxWindow *parent, const wxString &analysis,
     wxSingleChoiceDialog dialog( parent,
       _( "Confirm the destination " ) + kind + _( " for all selected views. Existing items are identified by ID.\n" ) +
       _( "For a new item, the suggested default title is: " ) + defaultTitle,
-      _( "Save evidence — destination " ) + kind, labels );
+      _( "Save evidence to PEDRI — destination " ) + kind, labels );
     dialog.SetSelection( initial ); // Always valid, including an empty hierarchy.
     if( dialog.ShowModal() != wxID_OK ) return false;
     const int selected = dialog.GetSelection();
@@ -3468,7 +3468,7 @@ static bool selectEvidenceHierarchy( wxWindow *parent, const wxString &analysis,
     else
     {
       wxTextEntryDialog title( parent, _( "New " ) + kind + _( " title (required)" ),
-                               _( "Save evidence — create " ) + kind, defaultTitle );
+                               _( "Save evidence to PEDRI — create " ) + kind, defaultTitle );
       if( title.ShowModal() != wxID_OK ) return false;
       newTitle = title.GetValue().Strip( wxString::both );
       if( newTitle.IsEmpty() ) return false;
@@ -3515,7 +3515,7 @@ static bool selectExistingEvidence( wxWindow *parent, const wxString &analysis, 
   evidence.clear(); title.clear(); hint.clear(); group.clear();
   auto invalid = [ & ]()
   {
-    if( error ) *error = _( "No valid existing evidence destination is available. Refresh the vault and try again. No exports were created." );
+    if( error ) *error = _( "No valid existing PEDRI evidence destination is available. Refresh the vault and try again. No exports were created." );
     return false;
   };
   wxString output;
@@ -3549,7 +3549,7 @@ static bool selectExistingEvidence( wxWindow *parent, const wxString &analysis, 
   }
   wxSingleChoiceDialog dialog( parent,
     _( "Select evidence in this analysis. Its title, hint and behavior/effect group will be kept. Use Move separately to change placement." ),
-    _( "Add views — existing evidence" ), labels );
+    _( "Add views to PEDRI — existing evidence" ), labels );
   dialog.SetSelection( 0 );
   if( dialog.ShowModal() != wxID_OK ) return false;
   const int selected = dialog.GetSelection() - 1;
@@ -3662,7 +3662,7 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
                    viewName( views[ index ] ) );
       selected.Add( static_cast< int >( index ) );
     }
-    wxMultiChoiceDialog viewDialog( parent, _( "Select views to save together as one evidence item." ), _( "Save evidence" ), choices );
+    wxMultiChoiceDialog viewDialog( parent, _( "Select views to save together as one PEDRI evidence item." ), _( "Save evidence to PEDRI" ), choices );
     viewDialog.SetSelections( selected );
     if( viewDialog.ShowModal() != wxID_OK || viewDialog.GetSelections().IsEmpty() )
       return;
@@ -3676,16 +3676,18 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
   wxString evidence;
   if( !append )
   {
-    wxTextEntryDialog titleDialog( parent, _( "Evidence title" ), _( "Save evidence" ), viewName( views.front() ) );
+    wxTextEntryDialog titleDialog( parent, _( "Evidence title" ), _( "Save evidence to PEDRI" ), viewName( views.front() ) );
     if( titleDialog.ShowModal() != wxID_OK || titleDialog.GetValue().Strip( wxString::both ).IsEmpty() )
       return;
     title = titleDialog.GetValue();
   }
 
   wxString vault;
-  if( !wxGetEnv( wxT( "PA_VAULT_HOME" ), &vault ) || vault.IsEmpty() )
+  if( !wxGetEnv( wxT( "PEDRI_HOME" ), &vault ) || vault.IsEmpty() )
+    wxGetEnv( wxT( "PA_VAULT_HOME" ), &vault );
+  if( vault.IsEmpty() )
   {
-    wxDirDialog vaultDialog( parent, _( "Select pa-vault directory" ), wxEmptyString, wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST );
+    wxDirDialog vaultDialog( parent, _( "Select PEDRI directory" ), wxEmptyString, wxDD_DEFAULT_STYLE | wxDD_DIR_MUST_EXIST );
     if( vaultDialog.ShowModal() != wxID_OK )
       return;
     vault = vaultDialog.GetPath();
@@ -3695,7 +3697,7 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
   vault = vaultPath.GetFullPath();
   if( !wxDirExists( vault ) )
   {
-    wxMessageBox( _( "The pa-vault directory does not exist." ), _( "Save evidence" ), wxOK | wxICON_ERROR, parent );
+    wxMessageBox( _( "The PEDRI directory does not exist." ), _( "Save evidence to PEDRI" ), wxOK | wxICON_ERROR, parent );
     return;
   }
 
@@ -3711,8 +3713,8 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
     }, view );
     if( !ready )
     {
-      wxMessageBox( _( "Wait for all selected views to finish drawing before saving evidence." ),
-                    _( "Save evidence" ), wxOK | wxICON_WARNING, parent );
+      wxMessageBox( _( "Wait for all selected views to finish drawing before saving evidence to PEDRI." ),
+                    _( "Save evidence to PEDRI" ), wxOK | wxICON_WARNING, parent );
       return;
     }
   }
@@ -3733,28 +3735,28 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
     if( preflightProcess.GetErrorStream() != nullptr ) preflightProcess.GetErrorStream()->Read( errors );
     if( status != 0 )
     {
-      wxMessageBox( wxString::Format( _( "Cannot resolve the evidence destination (status %ld). Check pa-vault is on PATH. No exports were created; any parents already created remain in the vault.\n" ), status ) + errors.GetString(),
-                    _( "Save evidence" ), wxOK | wxICON_ERROR, parent );
+      wxMessageBox( wxString::Format( _( "Cannot resolve the PEDRI evidence destination (status %ld). Check pedri is on PATH. No exports were created; any parents already created remain in the vault.\n" ), status ) + errors.GetString(),
+                    _( "Save evidence to PEDRI" ), wxOK | wxICON_ERROR, parent );
       return false;
     }
     output = result.GetString();
     return true;
   };
   wxString currentOutput, listOutput;
-  if( !queryAnalysis( { wxT( "pa-vault" ), wxT( "--vault" ), vault, wxT( "analysis" ), wxT( "current" ) }, currentOutput ) ) return;
-  if( !queryAnalysis( { wxT( "pa-vault" ), wxT( "--vault" ), vault, wxT( "list" ), wxT( "--type" ), wxT( "analysis" ) }, listOutput ) ) return;
+  if( !queryAnalysis( { wxT( "pedri" ), wxT( "--vault" ), vault, wxT( "analysis" ), wxT( "current" ) }, currentOutput ) ) return;
+  if( !queryAnalysis( { wxT( "pedri" ), wxT( "--vault" ), vault, wxT( "list" ), wxT( "--type" ), wxT( "analysis" ) }, listOutput ) ) return;
   std::vector< EvidenceAnalysisChoice > analyses;
   int currentIndex = wxNOT_FOUND;
   if( !analysisChoicesFromOutput( currentOutput, listOutput, analyses, currentIndex ) )
   {
-    wxMessageBox( _( "pa-vault returned invalid analysis JSON or the current analysis is missing. No exports were created." ),
-                  _( "Save evidence" ), wxOK | wxICON_ERROR, parent );
+    wxMessageBox( _( "PEDRI returned invalid analysis JSON or the current analysis is missing. No exports were created." ),
+                  _( "Save evidence to PEDRI" ), wxOK | wxICON_ERROR, parent );
     return;
   }
   wxArrayString analysisLabels;
   for( const auto &choice : analyses ) analysisLabels.Add( choice.label );
   wxSingleChoiceDialog analysisDialog( parent, _( "Confirm the destination analysis for all selected views." ),
-                                      _( "Save evidence — destination analysis" ), analysisLabels );
+                                      _( "Save evidence to PEDRI — destination analysis" ), analysisLabels );
   analysisDialog.SetSelection( currentIndex );
   if( analysisDialog.ShowModal() != wxID_OK ) return;
   const int selection = analysisDialog.GetSelection();
@@ -3766,7 +3768,7 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
   // parents or asks for a new title.
   auto queryDestination = [ & ]( const std::vector< wxString > &tail, wxString &output )
   {
-    std::vector< wxString > destinationCommand{ wxT( "pa-vault" ), wxT( "--vault" ), vault };
+    std::vector< wxString > destinationCommand{ wxT( "pedri" ), wxT( "--vault" ), vault };
     destinationCommand.insert( destinationCommand.end(), tail.begin(), tail.end() );
     return queryAnalysis( destinationCommand, output );
   };
@@ -3774,7 +3776,7 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
   if( append && !selectExistingEvidence( parent, analysis, queryDestination, evidence, title, hint, group, &destinationError ) )
   {
     if( !destinationError.IsEmpty() )
-      wxMessageBox( destinationError, _( "Add views" ), wxOK | wxICON_ERROR, parent );
+      wxMessageBox( destinationError, _( "Add views to PEDRI" ), wxOK | wxICON_ERROR, parent );
     return;
   }
 
@@ -3792,7 +3794,7 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
     choices.Add( _( "Single value" ) );
     wxSingleChoiceDialog interpretationDialog( parent,
       _( "Choose the numerical interpretation for: " ) + viewName( views[ index ] ),
-      _( "Save evidence — numerical interpretation" ), choices );
+      _( "Save evidence to PEDRI — numerical interpretation" ), choices );
     // wxSingleChoiceDialog rejects wxNOT_FOUND in SetSelection(). The initial
     // placeholder preserves an explicit choice without defaulting to a table.
     interpretationDialog.SetSelection( 0 );
@@ -3807,13 +3809,13 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
   if( !append && !selectEvidenceHierarchy( parent, analysis, queryDestination, hint, group, &destinationError ) )
   {
     if( !destinationError.IsEmpty() )
-      wxMessageBox( destinationError, _( "Save evidence" ), wxOK | wxICON_ERROR, parent );
+      wxMessageBox( destinationError, _( "Save evidence to PEDRI" ), wxOK | wxICON_ERROR, parent );
     return;
   }
 
   // Create a private staging directory. mkdir is exclusive; a collision fails
   // rather than following a pre-existing path. Keep every export on failure.
-  const wxString marker = wxFileName::CreateTempFileName( wxT( "pa-vault-" ) );
+  const wxString marker = wxFileName::CreateTempFileName( wxT( "pedri-" ) );
   if( marker.IsEmpty() )
     return;
   const wxString staging = marker + wxT( "-capture" );
@@ -3821,14 +3823,14 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
   wxRemoveFile( marker );
   if( !madeDirectory )
   {
-    wxMessageBox( _( "Cannot create evidence staging directory." ), _( "Save evidence" ), wxOK | wxICON_ERROR, parent );
+    wxMessageBox( _( "Cannot create PEDRI evidence staging directory." ), _( "Save evidence to PEDRI" ), wxOK | wxICON_ERROR, parent );
     return;
   }
   auto fail = [ & ]( const wxString &reason )
   {
     wxMessageBox( reason + _( "\n\nExports retained at:\n" ) + staging +
                     _( "\nEvidence ID: " ) + evidence,
-                  _( "Save evidence" ), wxOK | wxICON_ERROR, parent );
+                  _( "Save evidence to PEDRI" ), wxOK | wxICON_ERROR, parent );
   };
 
   SaveOptions options;
@@ -3968,7 +3970,7 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
     wxFileName tracePath( wxString::FromUTF8( trace->getFileName().c_str() ) );
     tracePath.MakeAbsolute();
     std::vector< wxString > command{
-      wxT( "pa-vault" ), wxT( "--vault" ), vault, wxT( "capture" ), wxT( "--analysis" ), analysis,
+      wxT( "pedri" ), wxT( "--vault" ), vault, wxT( "capture" ), wxT( "--analysis" ), analysis,
       wxT( "--title" ), title, wxT( "--trace" ), tracePath.GetFullPath(),
       wxT( "--cfg" ), cfgPath, wxT( "--artifact" ), imagePath,
       wxT( "--legend" ), legendPath,
@@ -4018,7 +4020,7 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
     {
       wxStringOutputStream errors;
       if( process.GetErrorStream() != nullptr ) process.GetErrorStream()->Read( errors );
-      fail( wxString::Format( _( "pa-vault import failed (status %ld). Check pa-vault is on PATH. Already imported views are kept in the vault.\n" ), status ) + errors.GetString() );
+      fail( wxString::Format( _( "PEDRI import failed (status %ld). Check pedri is on PATH. Already imported views are kept in the vault.\n" ), status ) + errors.GetString() );
       return;
     }
     if( evidence.IsEmpty() )
@@ -4036,8 +4038,8 @@ void gPopUpMenu::OnPopUpSaveEvidence( wxCommandEvent &event )
   // The CLI has synchronously copied all files into the vault. Only now is it
   // safe to remove the temporary originals. Failed batches are never deleted.
   wxFileName::Rmdir( staging, wxPATH_RMDIR_RECURSIVE );
-  wxMessageBox( ( append ? _( "Views added to existing evidence.\nEvidence ID: " ) : _( "Evidence saved.\nEvidence ID: " ) ) + evidence,
-                append ? _( "Add views" ) : _( "Save evidence" ), wxOK | wxICON_INFORMATION, parent );
+  wxMessageBox( ( append ? _( "Views added to existing PEDRI evidence.\nEvidence ID: " ) : _( "Evidence saved to PEDRI.\nEvidence ID: " ) ) + evidence,
+                append ? _( "Add views to PEDRI" ) : _( "Save evidence to PEDRI" ), wxOK | wxICON_INFORMATION, parent );
 }
 
 void gPopUpMenu::OnPopUpRunApp( wxCommandEvent &event )

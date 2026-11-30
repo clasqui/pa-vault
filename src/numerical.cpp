@@ -1,4 +1,4 @@
-#include <pa_vault/numerical.hpp>
+#include <pedri/numerical.hpp>
 #include <fstream>
 #include <sstream>
 #include <cmath>
@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <charconv>
 #include <limits>
-namespace pav {
+namespace pedri {
 using J = nlohmann::json;
 static std::string trim(std::string s) {
   auto first=s.find_first_not_of(" \r\n");

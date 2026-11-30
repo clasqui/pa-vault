@@ -43,7 +43,7 @@ Optional metadata: `label`, `unit`, `metric`, `result_mode`.
 
 ## Paraver
 
-Histogram `Save evidence…` exports raw numerical data from the already-computed current histogram using existing Output::dumpHistogram (selected plane, same hidden-column handling as Save Text), not a paramedir recomputation. Save CFG + snapshot + numerical export and pass --data, the explicitly chosen result/presentation flags listed above, and --label original window name plus trace identifier; pass units/metric only if reliably supplied by API. Preserve original files on failed import. Timelines retain existing behavior. No new SaveOptions ABI change is required beyond the initial evidence-capture extension; the numeric exporter adds an opt-in exact-precision setting.
+Histogram `Save evidence to PEDRI…` exports raw numerical data from the already-computed current histogram using existing Output::dumpHistogram (selected plane, same hidden-column handling as Save Text), not a paramedir recomputation. Save CFG + snapshot + numerical export and pass --data, the explicitly chosen result/presentation flags listed above, and --label original window name plus trace identifier; pass units/metric only if reliably supplied by API. Preserve original files on failed import. Timelines retain existing behavior. No new SaveOptions ABI change is required beyond the initial evidence-capture extension; the numeric exporter adds an opt-in exact-precision setting.
 
 ## Browser
 

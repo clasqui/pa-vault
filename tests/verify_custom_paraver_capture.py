@@ -11,7 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 VAULT = ROOT / 'build-custom/verification/vault'
-CLI = ROOT / 'build/pa-vault'
+CLI = ROOT / 'build/pedri'
 RENDERER = ROOT / 'build-custom/install/bin/paramedir'
 
 

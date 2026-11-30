@@ -14,7 +14,7 @@ out = Path(state['out'])
 vault = out / 'vault'
 
 def cli(*args):
-    result = subprocess.run([str(ROOT / 'build/pa-vault'), '--vault', str(vault), *args], capture_output=True, text=True, check=True)
+    result = subprocess.run([str(ROOT / 'build/pedri'), '--vault', str(vault), *args], capture_output=True, text=True, check=True)
     return json.loads(result.stdout)
 
 records = cli('list', '--type', 'evidence')

@@ -1,11 +1,11 @@
-#include <pa_vault/legend.hpp>
+#include <pedri/legend.hpp>
 #include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <set>
 #include <stdexcept>
 
-namespace pav {
+namespace pedri {
 namespace {
 using J = nlohmann::json;
 [[noreturn]] void invalid(const char *reason) {

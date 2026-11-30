@@ -16,7 +16,7 @@ from numerical_fixture import ROOT, make_transfer_fixture
 
 OUT = ROOT / 'build-custom/analysis-verification'
 OLD = OUT / 'pa-vault-legacy-v1'
-NEW = ROOT / 'build/pa-vault'
+NEW = ROOT / 'build/pedri'
 BASE = OUT / 'baseline-v1'
 DEST = OUT / 'migrated-vault'
 

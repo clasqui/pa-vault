@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
-BIN = os.environ.get('PA_VAULT_BIN', str(Path(__file__).resolve().parents[1] / 'build/pa-vault'))
+BIN = os.environ.get('PEDRI_BIN', str(Path(__file__).resolve().parents[1] / 'build/pedri'))
 DOCUMENT = {'version': 1, 'producer': {'name': 'GUI'}, 'legends': [
     {'role': 'semantic', 'kind': 'categorical', 'title': 'State <literal>',
      'entries': [{'value': '0009007199254740993', 'label': 'Running & waiting', 'color': '#aB01fF'}]},

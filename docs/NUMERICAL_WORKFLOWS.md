@@ -17,7 +17,7 @@ New non-scalar numerical captures require an explicit presentation. Old records 
 For an already exported Paraver table:
 
 ```sh
-./build/pa-vault capture \
+./build/pedri capture \
   --title 'Bytes by transfer direction' \
   --hint 'Communication efficiency' --group 'Data movement structure' \
   --trace /path/to/run.prv --cfg /path/to/transfer-bytes.cfg \
@@ -29,14 +29,14 @@ Add `--artifact /path/to/transfer-bytes.png` to save a snapshot in the same impo
 
 The browser renders data rows and column labels as a table. A Paraver `.csv` can in fact be tab-delimited and can contain trailing tabs, a summary section, or several histogram planes; filename suffix alone does not determine the grammar. Summary rows are not additional measured objects or candidate scalar values.
 
-The patched Paraver **Run → Save evidence…** action captures numerical histogram output directly from its computed state, alongside the CFG and snapshot. It does not need to recompute the histogram with paramedir during capture. This menu requires rebuilding the modified Paraver sources; editing the sources does not modify an existing installed binary.
+The patched Paraver **Run → Save evidence to PEDRI…** action captures numerical histogram output directly from its computed state, alongside the CFG and snapshot. It does not need to recompute the histogram with paramedir during capture. This menu requires rebuilding the modified Paraver sources; editing the sources does not modify an existing installed binary.
 
 ## One scalar per trace
 
 Capture each view using a histogram CFG that really produces one data cell:
 
 ```sh
-./build/pa-vault capture \
+./build/pedri capture \
   --title 'Communication volume across runs' \
   --trace /path/to/run-A.prv --cfg /path/to/scalar-A.cfg \
   --kind histogram --result scalar --label 'Run A' \
@@ -46,14 +46,14 @@ Capture each view using a histogram CFG that really produces one data cell:
 Use the returned evidence ID for subsequent views:
 
 ```sh
-./build/pa-vault capture --evidence EVIDENCE_ID \
+./build/pedri capture --evidence EVIDENCE_ID \
   --title 'Additional run' \
   --trace /path/to/run-B.prv --cfg /path/to/scalar-B.cfg \
   --kind histogram --result scalar --label 'Run B' \
   --unit bytes --metric 'Transfer volume'
 
-./build/pa-vault regenerate EVIDENCE_ID
-./build/pa-vault compare EVIDENCE_ID
+./build/pedri regenerate EVIDENCE_ID
+./build/pedri compare EVIDENCE_ID
 ```
 
 If the numerical exports already exist, supply `--data FILE` for each capture and consult the comparison without regeneration. A single shared CFG is allowed when applicable to every trace, but each view retains its own copy.
@@ -63,10 +63,10 @@ Explicit scalar mode rejects a result with multiple data cells/planes or unsuppo
 ## Labels, units, metrics, and filtering
 
 ```sh
-./build/pa-vault edit-view VIEW_ID \
+./build/pedri edit-view VIEW_ID \
   --label '16 GPU experiment' --unit bytes --metric 'Transfer volume'
 
-./build/pa-vault search '' --min-value 1024 --max-value 8192 --unit bytes
+./build/pedri search '' --min-value 1024 --max-value 8192 --unit bytes
 ```
 
 The browser also exposes per-view metadata editing and numerical filters. Labels identify experiments; units identify quantity scales; metrics identify what was measured. Equal units alone do not make different statistics equivalent. Incompatible or incomplete comparisons are reported rather than silently converted or merged. Filtering bounds are inclusive and apply to one scalar view satisfying all supplied constraints.

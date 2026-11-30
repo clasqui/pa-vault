@@ -17,8 +17,8 @@ from urllib.request import Request, urlopen
 
 from numerical_fixture import ROOT, make_transfer_fixture
 
-BIN = ROOT / 'build/pa-vault'
-WEB = ROOT / 'build/pa-vault-web'
+BIN = ROOT / 'build/pedri'
+WEB = ROOT / 'build/pedri-web'
 SDK = ROOT / '.deps/paraver/root/usr'
 PREFIX = ROOT / 'build-custom/install'
 
@@ -31,7 +31,8 @@ def main():
     home.mkdir()
     env = dict(os.environ, HOME=str(home), PARAVER_HOME=str(PREFIX), GDK_BACKEND='x11')
     env.pop('WAYLAND_DISPLAY', None)
-    env.pop('PA_VAULT_PARAVER', None)  # Exercise the built-in project default.
+    env.pop('PEDRI_PARAVER', None)
+    env.pop('PA_VAULT_PARAVER', None)  # Clear the legacy fallback to exercise the built-in default.
     env['LD_LIBRARY_PATH'] = ':'.join(map(str, [PREFIX / 'lib/paraver-kernel', SDK / 'lib/x86_64-linux-gnu', SDK / 'lib/x86_64-linux-gnu/sdl2-classic']))
     children, gui_pids = [], []
     xvfb_log = (out / 'xvfb.log').open('w')

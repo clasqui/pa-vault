@@ -2,6 +2,6 @@
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
-namespace pav {
+namespace pedri {
 nlohmann::json run(const std::vector<std::string> &args);
 }

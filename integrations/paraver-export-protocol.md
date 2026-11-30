@@ -1,7 +1,7 @@
 # wxParaver evidence export protocol
 
 The integration is in `wxparaver-4.12.0`, not the CARM reference tree. It adds
-**Run → Save evidence…** for timelines, histograms, and window-browser multiple
+**Run → Save evidence to PEDRI…** for timelines, histograms, and window-browser multiple
 selections. It does not depend on CARM counters, suitable-app detection, or its
 Time Sync file format.
 
@@ -10,7 +10,7 @@ Time Sync file format.
 Each selected view invokes the following **argument vector**, not a shell:
 
 ```text
-pa-vault --vault DIRECTORY capture --analysis ANALYSIS_ID
+pedri --vault DIRECTORY capture --analysis ANALYSIS_ID
   --title TITLE --trace ABSOLUTE_TRACE
   --cfg ABSOLUTE_CFG --artifact ABSOLUTE_IMAGE --kind timeline|histogram
   --hint-id HINT_ID --group-id GROUP_ID [--evidence EXISTING_ID]
@@ -20,8 +20,8 @@ pa-vault --vault DIRECTORY capture --analysis ANALYSIS_ID
   [--metric CURRENT_STATISTIC] [--unit API_UNIT_LABEL]
 ```
 
-- `pa-vault` is resolved from Paraver's inherited `PATH`.
-- The vault directory comes from inherited `PA_VAULT_HOME`; otherwise a directory
+- `pedri` is resolved from Paraver's inherited `PATH`.
+- The vault directory comes from inherited `PEDRI_HOME` (legacy `PA_VAULT_HOME` fallback); otherwise a directory
   chooser is shown. Paths passed to the CLI are absolute.
 - **The first call omits `--evidence`.** The GUI reads the created evidence's
   top-level `id` string from capture's JSON stdout. Subsequent calls append
@@ -78,9 +78,10 @@ hierarchy must be rejected by the importer rather than reparented. All explicit
 append destinations, including legacy title/ID options, are validated inside the
 capture write transaction before object staging, without creating parents. If
 evidence moves between batch imports, the next stale import fails and preserves
-the moved evidence, prior views, history, and assets. Native Save
-evidence creates a new evidence and only appends the other selected views to its
-returned ID; it does not offer an unrelated existing evidence picker.
+the moved evidence, prior views, history, and assets. Native **Save evidence to
+PEDRI…** creates a new evidence and only appends the other selected views to its
+returned ID; use **Add views to existing PEDRI evidence…** to select an existing
+evidence instead.
 
 ## Grouping and consistency
 
@@ -229,7 +230,7 @@ exercise the exact production stream setup for significant-digit round-trips
 (including tiny/large doubles), unchanged legacy precision defaults, failed file
 opening and late `/dev/full` write failure. These are stream/protocol tests with
 an authored metadata fixture, not execution of a live GUI histogram. The wx test uses
-`wx-config`, or `PA_VAULT_WX_CXXFLAGS` and `PA_VAULT_WX_LIBS` when set.
+`wx-config`, or `PEDRI_WX_CXXFLAGS` and `PEDRI_WX_LIBS` when set.
 
 The destination extension adds `tests/test_native_evidence_destination.py`:
 it compiles the production hierarchy selector and drives **real**
@@ -238,8 +239,8 @@ Xvfb display, using a private HOME and the real CLI. It verifies the empty
 hierarchy's explicit default creation, existing duplicate-name choices with
 parent-filtered groups, new titles containing Unicode/metacharacters, cancellation
 at both levels, invalid ownership rejection, and independent CLI read-back.
-Set `PA_VAULT_WX_CONFIG`, `PA_VAULT_WX_PREFIX`, `PA_VAULT_XVFB`, and
-`PA_VAULT_BIN` for a private SDK/CLI. The integration suite additionally checks
+Set `PEDRI_WX_CONFIG`, `PEDRI_WX_PREFIX`, `PEDRI_XVFB`, and
+`PEDRI_BIN` for a private SDK/CLI. The integration suite additionally checks
 that both imports carry identical explicit destination IDs. These are actual
 native modal/helper and process-protocol tests, not a new end-to-end capture
 verification. The changed `popupmenu.cpp` TU and a relinked GUI were built in the

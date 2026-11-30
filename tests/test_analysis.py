@@ -1,5 +1,5 @@
 import json, os, pathlib, sqlite3, subprocess, tempfile, time, unittest
-BIN = os.environ.get('PA_VAULT_BIN', str(pathlib.Path(__file__).resolve().parents[1]/'build/pa-vault'))
+BIN = os.environ.get('PEDRI_BIN', str(pathlib.Path(__file__).resolve().parents[1]/'build/pedri'))
 class Analysis(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.root=pathlib.Path(self.tmp.name); self.v=self.root/'vault'

@@ -1,4 +1,4 @@
-#include "pa_vault/cfg_metadata.hpp"
+#include "pedri/cfg_metadata.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -17,7 +17,7 @@
 #include <vector>
 #include <zlib.h>
 
-namespace pav {
+namespace pedri {
 namespace {
 using json = nlohmann::json;
 constexpr size_t cfg_limit = 16 * 1024 * 1024;
@@ -578,4 +578,4 @@ json parse_cfg_metadata(const std::filesystem::path& cfg_path,
         return resource_limit("CFG metadata response exceeds 8 MiB limit");
     return result;
 }
-} // namespace pav
+} // namespace pedri

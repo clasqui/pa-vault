@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-CLI = Path(os.environ.get('PA_VAULT_BIN', ROOT / 'build/pa-vault'))
+CLI = Path(os.environ.get('PEDRI_BIN', ROOT / 'build/pedri'))
 
 
 class EvidenceLinks(unittest.TestCase):

@@ -14,11 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 def parser(tmp_path_factory):
     build = tmp_path_factory.mktemp("cfg-parser")
     harness = build / "main.cpp"
-    harness.write_text('''#include "pa_vault/cfg_metadata.hpp"
+    harness.write_text('''#include "pedri/cfg_metadata.hpp"
 #include <iostream>
 int main(int argc, char** argv) {
   auto expected = argc > 4 ? nlohmann::json::parse(argv[4]) : nlohmann::json::object();
-  std::cout << pav::parse_cfg_metadata(argv[1], argv[2], argv[3], expected).dump();
+  std::cout << pedri::parse_cfg_metadata(argv[1], argv[2], argv[3], expected).dump();
 }
 ''')
     binary = build / "parser"

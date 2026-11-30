@@ -17,7 +17,7 @@ GUI = ROOT / 'wxparaver-4.12.0/src/wxparaver'
 class NativeAppend(unittest.TestCase):
     def test_append_menu_and_preflight_share_capture_without_title_or_parent_creation(self):
         source = (GUI / 'src/popupmenu.cpp').read_text()
-        self.assertIn('Add views to existing evidence...', source)
+        self.assertIn('Add views to existing PEDRI evidence…', source)
         self.assertIn('ID_MENU_APPEND_EVIDENCE', (GUI / 'include/popupmenu.h').read_text())
         body = source[source.index('void gPopUpMenu::OnPopUpSaveEvidence('):source.index('void gPopUpMenu::OnPopUpRunApp(')]
         self.assertIn('event.GetId() == ID_MENU_APPEND_EVIDENCE', body)
@@ -34,15 +34,15 @@ class NativeAppend(unittest.TestCase):
         body = function(source, 'void gPopUpMenu::OnPopUpSaveEvidence(')
         loop = function(body, 'for( auto command : commands )')
         parser = function(source, 'static wxString evidenceIdFromCaptureOutput(')
-        wx_config = os.environ.get('PA_VAULT_WX_CONFIG') or shutil.which('wx-config')
+        wx_config = os.environ.get('PEDRI_WX_CONFIG') or shutil.which('wx-config')
         if not wx_config:
             self.skipTest('wxWidgets SDK required')
         config = [wx_config]
-        if os.environ.get('PA_VAULT_WX_PREFIX'):
-            config.append('--prefix=' + os.environ['PA_VAULT_WX_PREFIX'])
+        if os.environ.get('PEDRI_WX_PREFIX'):
+            config.append('--prefix=' + os.environ['PEDRI_WX_PREFIX'])
         flags = shlex.split(subprocess.check_output([*config, '--cxxflags'], text=True))
         libs = shlex.split(subprocess.check_output([*config, '--libs', 'base'], text=True))
-        cli = Path(os.environ.get('PA_VAULT_BIN', ROOT / 'build/pa-vault')).resolve()
+        cli = Path(os.environ.get('PEDRI_BIN', ROOT / 'build/pedri')).resolve()
         with tempfile.TemporaryDirectory(prefix='append-import-', dir=os.environ.get('TMPDIR')) as folder:
             root = Path(folder)
             cpp = root / 'import.cpp'
@@ -105,18 +105,18 @@ class NativeAppend(unittest.TestCase):
     def test_real_wx_existing_evidence_selection_and_cancel(self):
         source = (GUI / 'src/popupmenu.cpp').read_text()
         self.assertIn('static bool selectExistingEvidence(', source, 'append requires an existing-evidence destination selector')
-        wx_config = os.environ.get('PA_VAULT_WX_CONFIG') or shutil.which('wx-config')
-        xvfb = os.environ.get('PA_VAULT_XVFB') or shutil.which('Xvfb')
+        wx_config = os.environ.get('PEDRI_WX_CONFIG') or shutil.which('wx-config')
+        xvfb = os.environ.get('PEDRI_XVFB') or shutil.which('Xvfb')
         if not wx_config or not xvfb:
             self.skipTest('wxWidgets GUI SDK and Xvfb required')
         config = [wx_config]
-        if os.environ.get('PA_VAULT_WX_PREFIX'):
-            config.append('--prefix=' + os.environ['PA_VAULT_WX_PREFIX'])
+        if os.environ.get('PEDRI_WX_PREFIX'):
+            config.append('--prefix=' + os.environ['PEDRI_WX_PREFIX'])
         flags = shlex.split(subprocess.check_output([*config, '--cxxflags'], text=True))
-        if os.environ.get('PA_VAULT_WX_PREFIX'):
-            flags.append('-I' + os.environ['PA_VAULT_WX_PREFIX'] + '/include')
+        if os.environ.get('PEDRI_WX_PREFIX'):
+            flags.append('-I' + os.environ['PEDRI_WX_PREFIX'] + '/include')
         libs = shlex.split(subprocess.check_output([*config, '--libs'], text=True))
-        cli = Path(os.environ.get('PA_VAULT_BIN', ROOT / 'build/pa-vault')).resolve()
+        cli = Path(os.environ.get('PEDRI_BIN', ROOT / 'build/pedri')).resolve()
         helpers = source[source.index('static wxString evidenceIdFromCaptureOutput('):source.index('static TScaleImageType evidenceScaleType')]
         with tempfile.TemporaryDirectory(prefix='native-append-', dir=os.environ.get('TMPDIR')) as folder:
             root = Path(folder)

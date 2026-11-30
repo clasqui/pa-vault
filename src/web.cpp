@@ -20,8 +20,8 @@
 #include <string>
 #include <vector>
 #include "../third_party/nlohmann/json.hpp"
-#ifndef PA_VAULT_WEB_HTML
-#define PA_VAULT_WEB_HTML "web/index.html"
+#ifndef PEDRI_WEB_HTML
+#define PEDRI_WEB_HTML "web/index.html"
 #endif
 using nlohmann::json;
 namespace fs = std::filesystem;
@@ -251,7 +251,7 @@ int main(int argc,char** argv){
         int port=8765;
         for(int i=1;i<argc;++i){
             std::string a=argv[i];
-            if(a=="--help"){std::cout<<"pa-vault-web --vault DIR --cli EXECUTABLE [--port 8765] [--cli-timeout 60] [--paraver EXECUTABLE]\n";return 0;}
+            if(a=="--help"){std::cout<<"PEDRI — Performance Evidence Documentation, Reasoning, and Insight\npedri-web --vault DIR --cli EXECUTABLE [--port 8765] [--cli-timeout 60] [--paraver EXECUTABLE]\n";return 0;}
             if(i+1>=argc)throw std::runtime_error("Missing argument");
             std::string v=argv[++i];
             if(a=="--vault")vault=v;
@@ -267,8 +267,8 @@ int main(int argc,char** argv){
         if(vault.empty()||cli.empty())throw std::runtime_error("--vault and --cli are required");
         vault=fs::canonical(vault).string();cli=fs::canonical(cli).string();if(access(cli.c_str(),X_OK))throw std::runtime_error("CLI is not executable");
         unsigned char bytes[32];std::ifstream random("/dev/urandom",std::ios::binary);random.read(reinterpret_cast<char*>(bytes),sizeof(bytes));if(!random)throw std::runtime_error("Cannot obtain secure session randomness");const char* hex="0123456789abcdef";for(auto b:bytes){token+=hex[b>>4];token+=hex[b&15];}
-        std::ifstream in(PA_VAULT_WEB_HTML);if(!in)throw std::runtime_error("Cannot read UI at " PA_VAULT_WEB_HTML);html.assign(std::istreambuf_iterator<char>(in),{});size_t pos=0;while((pos=html.find("__TOKEN__",pos))!=std::string::npos){html.replace(pos,9,token);pos+=token.size();}
+        std::ifstream in(PEDRI_WEB_HTML);if(!in)throw std::runtime_error("Cannot read UI at " PEDRI_WEB_HTML);html.assign(std::istreambuf_iterator<char>(in),{});size_t pos=0;while((pos=html.find("__TOKEN__",pos))!=std::string::npos){html.replace(pos,9,token);pos+=token.size();}
         signal(SIGPIPE,SIG_IGN);int server=socket(AF_INET,SOCK_STREAM|SOCK_CLOEXEC,0);if(server<0)throw std::runtime_error("socket failed");sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);addr.sin_port=htons(port);if(bind(server,reinterpret_cast<sockaddr*>(&addr),sizeof(addr))||listen(server,16))throw std::runtime_error("Cannot bind loopback port");socklen_t size=sizeof(addr);getsockname(server,reinterpret_cast<sockaddr*>(&addr),&size);authority="127.0.0.1:"+std::to_string(ntohs(addr.sin_port));std::cout<<"http://"<<authority<<"/"<<std::endl;
         while(true){int fd=accept4(server,nullptr,nullptr,SOCK_CLOEXEC);if(fd<0)continue;timeval timeout{5,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));try{handle(fd);}catch(const Error& e){reply(fd,e.status,json{{"error",e.what()}}.dump());}catch(const std::exception&){reply(fd,500,"{\"error\":\"Internal request failure\"}");}close(fd);}
-    }catch(const std::exception& e){std::cerr<<"pa-vault-web: "<<e.what()<<'\n';return 1;}
+    }catch(const std::exception& e){std::cerr<<"pedri-web: "<<e.what()<<'\n';return 1;}
 }

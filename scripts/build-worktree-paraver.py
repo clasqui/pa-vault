@@ -83,10 +83,10 @@ sdk = ROOT / '.deps/paraver/root/usr'
 sdk.parent.mkdir(parents=True, exist_ok=True)
 if not sdk.exists():
     sdk.symlink_to(reference / '.deps/paraver/root/usr', target_is_directory=True)
-cli = ROOT / 'build/pa-vault'
+cli = ROOT / 'build/pedri'
 cli.parent.mkdir(exist_ok=True)
 if not cli.exists():
-    cli.symlink_to(reference / 'build/pa-vault')
+    cli.symlink_to(reference / 'build/pedri')
 (out / 'build-report.json').write_text(json.dumps({'binary':str(out / 'wxparaver.bin'),
     'sha256':hashlib.sha256((out / 'wxparaver.bin').read_bytes()).hexdigest(), 'reference':str(reference),
     'compile':compile_command, 'link':link_command, 'unchanged_objects_reused':len(objects)-1}, indent=2))

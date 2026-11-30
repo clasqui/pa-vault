@@ -1,5 +1,29 @@
 # Verification notes
 
+## PEDRI naming
+
+- Product identity is **PEDRI — Performance Evidence Documentation, Reasoning,
+  and Insight**. Release and the existing sanitizer-configured build produce
+  `pedri`, `pedri-web`, and `libpedri_core.a`; stale pre-rename executable/library
+  outputs and target directories were removed from those active build trees.
+- All **29 CTest suites passed** with the private native SDK/modal tests and real
+  `paramedir` enabled. Three unrelated opt-in cases remained skipped: original
+  CFG/input checks and the core smoke fixture. The new naming tests cover browser
+  identity, CLI help/version without store creation, vault-path/environment
+  precedence, and native menu/dialog/command names. Log:
+  `build/Testing/Temporary/LastTest.log`.
+- A staged CMake installation contained `pedri` and `pedri-web`. Its actual HTTP
+  server served the PEDRI page title and full product name. The CLI identity
+  reports version `0.1.0`. Branding tests also passed against the sanitizer build.
+- A disposable vault authored using the pre-rename executable produced identical
+  JSON export and revision history after opening with `pedri`; both managed asset
+  SHA-256 digests were unchanged and integrity verification returned no issues.
+- The patched native GUI was rebuilt and installed; `make installcheck` passed.
+  Build log: `build-custom/gui/pedri-rebuild.log`. Native helper/argv regressions
+  passed. This rename verification did not repeat a complete interactive capture;
+  the earlier full-capture evidence remains documented below. No analyst GUI was
+  restarted and no real analysis store was renamed or migrated for branding.
+
 ## Evidence connections, permalinks, native append, and numerical presentation
 
 - Integrated four independent implementation worktrees without commits. Release
@@ -60,7 +84,7 @@
   read/history/export consistency, failed-import rollback, integrity failures,
   bounds, and regeneration preserving the captured palette.
 
-- Actual **Run → Save evidence…** clicks succeeded for both a categorical timeline
+- Actual **Run → Save evidence to PEDRI…** clicks succeeded for both a categorical timeline
   and a histogram with a linear semantic gradient plus categorical control colors,
   on isolated Xvfb/private HOME. Independently reran
   `tests/verify_legend_gui_results.py`: both captures retained matching JSON, CFG,
@@ -84,7 +108,7 @@ See [legend research and format](LEGENDS.md).
 
 ## Prior regression run (before view legends)
 
-Release build: **214 tests passed** across sixteen CTest suites, with no skips: 64 CFG parser, 10 CFG CLI, 10 CFG UI, 6 native-kernel CFG oracle, 14 open-in-Paraver CLI, 7 open-in-Paraver web/DOM, and the existing 103 regression tests (25 core, 20 analysis/migration, 3 analysis workflows, 12 numerical, 3 user examples, 1 LaceLitho, 20 web, 4 UI layout, 14 Paraver source/native, 1 real-paramedir). Native tests used the private wx/Boost SDK. Optional real-input/native environments were enabled, including `PA_VAULT_LACELITHO_DIR`. Logs and programmatically counted totals are in `build-custom/open-paraver-verification/ctest-final.log` and `test-summary.json`. The prior CFG and UX runs remain in their respective verification directories.
+Release build: **214 tests passed** across sixteen CTest suites, with no skips: 64 CFG parser, 10 CFG CLI, 10 CFG UI, 6 native-kernel CFG oracle, 14 open-in-Paraver CLI, 7 open-in-Paraver web/DOM, and the existing 103 regression tests (25 core, 20 analysis/migration, 3 analysis workflows, 12 numerical, 3 user examples, 1 LaceLitho, 20 web, 4 UI layout, 14 Paraver source/native, 1 real-paramedir). Native tests used the private wx/Boost SDK. Optional real-input/native environments were enabled, including `PEDRI_LACELITHO_DIR`. Logs and programmatically counted totals are in `build-custom/open-paraver-verification/ctest-final.log` and `test-summary.json`. The prior CFG and UX runs remain in their respective verification directories.
 
 The prior CFG-metadata UBSan verification run passed **178 tests across thirteen suites**, with no skips and `UBSAN_OPTIONS=halt_on_error=1`; that run predates open-in-Paraver. The separate Paraver source/native suite ran in release verification. The parser's standalone harness and native oracle are separate binaries; CLI acceptance exercises the instrumented core. Log: `build-custom/cfg-metadata-verification/ubsan-final.log`.
 

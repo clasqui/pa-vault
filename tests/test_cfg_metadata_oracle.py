@@ -15,7 +15,7 @@ import unittest
 from numerical_fixture import ROOT, make_transfer_fixture
 
 PREFIX = ROOT / 'build-custom/install'
-CLI = Path(os.environ.get('PA_VAULT_BIN', ROOT / 'build/pa-vault'))
+CLI = Path(os.environ.get('PEDRI_BIN', ROOT / 'build/pedri'))
 KERNEL_AVAILABLE = (PREFIX / 'lib/paraver-kernel/libparaver-api.so').exists() and shutil.which('g++')
 
 
@@ -144,9 +144,9 @@ class MetadataOracleTests(unittest.TestCase):
         self.assertEqual(time['end'], 1000)
         self.assertNotEqual(time['end'], native['histograms'][0]['end'])
 
-    @unittest.skipUnless(os.environ.get('PA_VAULT_LACELITHO_DIR'), 'Original user CFG/trace oracle is opt-in')
+    @unittest.skipUnless(os.environ.get('PEDRI_LACELITHO_DIR'), 'Original user CFG/trace oracle is opt-in')
     def test_original_user_cfg_matches_actual_kernel_without_modifying_inputs(self):
-        folder = Path(os.environ['PA_VAULT_LACELITHO_DIR'])
+        folder = Path(os.environ['PEDRI_LACELITHO_DIR'])
         cfg = folder / 'pct_time_gc.cfg'
         trace = folder / 'traces/scale/foa/ffls-1024-15s-tasks-2threads.foa.prv'
         before = hashlib.sha256(cfg.read_bytes()).hexdigest(), trace.stat().st_size, trace.stat().st_mtime_ns

@@ -1,16 +1,16 @@
-# Add views to existing evidence from Paraver
+# Add views to existing PEDRI evidence from Paraver
 
 The patched native **Run** submenu now has two independent actions, available
 for timelines, histograms, and window-browser selections:
 
-- **Save evidence…** retains the existing create-new-evidence workflow.
-- **Add views to existing evidence…** appends to a selected, already-existing
+- **Save evidence to PEDRI…** retains the existing create-new-evidence workflow.
+- **Add views to existing PEDRI evidence…** appends to a selected, already-existing
   evidence. It does not ask for a replacement title or new hint/group.
 
 ## Append workflow
 
 1. Choose the views, including offered visible synchronization-group members.
-2. Select the vault if `PA_VAULT_HOME` is unset, then explicitly confirm the
+2. Select the vault if neither `PEDRI_HOME` nor legacy `PA_VAULT_HOME` is set, then explicitly confirm the
    destination analysis. This does **not** change the globally active analysis.
 3. Select existing evidence. Each row shows its **title [ID] — hint [ID] /
    behavior/effect group [ID]**. Repeated titles remain separate destinations.
@@ -114,7 +114,7 @@ from the active analysis. Independent readback verified:
 - Canceling the actual histogram interpretation dialog before the first import
   left the pre-existing evidence with no views, no managed objects, and no
   staging exports.
-- The original **Save evidence…** action created a separate timeline evidence
+- The original **Save evidence to PEDRI…** action created a separate timeline evidence
   through its title/analysis/hint/group dialogs.
 
 Artifacts: `build-custom/append-native/gui/acceptance.json`,
@@ -129,12 +129,12 @@ Re-run the helper/native tests from the worktree:
 
 ```sh
 SDK=/home/mclasca/Documents/BePPP/deries/pa-vault/.deps/paraver/root/usr
-export PA_VAULT_WX_CONFIG="$SDK/lib/x86_64-linux-gnu/wx/config/gtk3-unicode-3.2"
-export PA_VAULT_WX_PREFIX="$SDK" PA_VAULT_XVFB="$SDK/bin/Xvfb"
-export PA_VAULT_BIN="$PWD/build/pa-vault"
+export PEDRI_WX_CONFIG="$SDK/lib/x86_64-linux-gnu/wx/config/gtk3-unicode-3.2"
+export PEDRI_WX_PREFIX="$SDK" PEDRI_XVFB="$SDK/bin/Xvfb"
+export PEDRI_BIN="$PWD/build/pedri"
 export LD_LIBRARY_PATH="$SDK/lib/x86_64-linux-gnu:$SDK/lib/x86_64-linux-gnu/sdl2-classic"
-export PA_VAULT_WX_CXXFLAGS="$($PA_VAULT_WX_CONFIG --prefix="$SDK" --cxxflags) -I$SDK/include"
-export PA_VAULT_WX_LIBS="$($PA_VAULT_WX_CONFIG --prefix="$SDK" --libs)"
+export PEDRI_WX_CXXFLAGS="$($PEDRI_WX_CONFIG --prefix="$SDK" --cxxflags) -I$SDK/include"
+export PEDRI_WX_LIBS="$($PEDRI_WX_CONFIG --prefix="$SDK" --libs)"
 python3 -m unittest discover -s tests -p 'test_native_evidence*.py'
 python3 -m unittest discover -s tests -p test_paraver_integration.py
 python3 -m unittest discover -s tests -p test_analysis.py

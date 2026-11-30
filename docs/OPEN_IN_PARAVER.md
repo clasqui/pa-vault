@@ -5,13 +5,13 @@
 Open every view of an evidence using its saved CFG and external trace reference:
 
 ```sh
-./build/pa-vault --vault /path/to/vault open EVIDENCE_ID
+./build/pedri --vault /path/to/vault open EVIDENCE_ID
 ```
 
 Open just one of its views:
 
 ```sh
-./build/pa-vault --vault /path/to/vault open EVIDENCE_ID --view VIEW_ID
+./build/pedri --vault /path/to/vault open EVIDENCE_ID --view VIEW_ID
 ```
 
 The usual active-analysis scope applies; `--analysis ANALYSIS_ID` selects an
@@ -43,10 +43,10 @@ arbitrary file paths, or shell arguments.
 The CLI accepts an executable path or command name, not a shell command string:
 
 ```sh
-./build/pa-vault open EVIDENCE_ID --paraver /path/to/paraver-launcher
+./build/pedri open EVIDENCE_ID --paraver /path/to/paraver-launcher
 ```
 
-Executable selection uses an explicit `--paraver`, then `PA_VAULT_PARAVER`, then
+Executable selection uses an explicit `--paraver`, then `PEDRI_PARAVER` (falling back to legacy `PA_VAULT_PARAVER`), then
 the project's custom launcher when its matching GUI is available, otherwise
 `wxparaver` on `PATH`. The project launcher is
 `scripts/paraver-evidence.sh`; the original installed Paraver is not replaced.
@@ -54,7 +54,7 @@ the project's custom launcher when its matching GUI is available, otherwise
 A web server can pin its own launcher:
 
 ```sh
-./build/pa-vault-web --vault /path/to/vault --cli "$PWD/build/pa-vault" \
+./build/pedri-web --vault /path/to/vault --cli "$PWD/build/pedri" \
   --paraver "$PWD/scripts/paraver-evidence.sh" --port 8765
 ```
 

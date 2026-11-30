@@ -29,8 +29,8 @@ asset bytes are preserved by link mutations.
 ## CLI
 
 ```text
-pa-vault link SOURCE_ID --to TARGET_ID [--analysis ANALYSIS_ID]
-pa-vault unlink SOURCE_ID --to TARGET_ID [--analysis ANALYSIS_ID]
+pedri link SOURCE_ID --to TARGET_ID [--analysis ANALYSIS_ID]
+pedri unlink SOURCE_ID --to TARGET_ID [--analysis ANALYSIS_ID]
 ```
 
 Both commands return the updated source evidence. Destination is a literal
@@ -87,7 +87,7 @@ are not integrity errors.
 ```sh
 cmake -S . -B build-links -DCMAKE_BUILD_TYPE=Release
 cmake --build build-links -j4
-PA_VAULT_BIN="$PWD/build-links/pa-vault" \
+PEDRI_BIN="$PWD/build-links/pedri" \
   python3 -m unittest discover -s tests -p 'test_evidence_links*.py' -v
 ```
 
@@ -96,6 +96,6 @@ branching/cycles, idempotence, invalid endpoints/rollback, retained legacy
 snapshots, asset/hierarchy preservation, concurrent additions, and verification.
 `test_evidence_links_web.py` runs the actual HTTP server with the actual CLI,
 checks committed state by independent CLI reads, and exercises security/scoping.
-Set `PA_VAULT_WEB_BIN` only when the web executable is not beside `PA_VAULT_BIN`.
+Set `PEDRI_WEB_BIN` only when the web executable is not beside `PEDRI_BIN`.
 
 Both suites are registered in CTest as `evidence_links` and `evidence_links_web`.

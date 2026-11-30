@@ -36,7 +36,7 @@ def main():
         home = out / 'home'
         home.mkdir()
         (out / 'tmp').mkdir()
-        env = dict(os.environ, HOME=str(home), TMPDIR=str(out / 'tmp'), PARAVER_HOME=str(PREFIX), GDK_BACKEND='x11', PA_VAULT_HOME=str(out / 'vault'))
+        env = dict(os.environ, HOME=str(home), TMPDIR=str(out / 'tmp'), PARAVER_HOME=str(PREFIX), GDK_BACKEND='x11', PEDRI_HOME=str(out / 'vault'))
         env.pop('WAYLAND_DISPLAY', None)
         env['PATH'] = str(ROOT / 'build') + ':' + str(PREFIX / 'bin') + ':' + env['PATH']
         env['LD_LIBRARY_PATH'] = ':'.join(map(str, [PREFIX / 'lib/paraver-kernel', SDK / 'lib/x86_64-linux-gnu', SDK / 'lib/x86_64-linux-gnu/sdl2-classic']))
@@ -52,11 +52,11 @@ def main():
         template = (ROOT / 'wxparaver-4.12.0/src/paraver-cfgs/CUDA/cuda_kernel.cfg').read_text()
         timeline = out / 'timeline.cfg'
         timeline.write_text(template.replace('CUDA kernel execution', 'Transfer direction').replace('CUDA kernel', 'Transfer direction').replace('63000006', '63000001'))
-        analysis = run([ROOT / 'build/pa-vault', '--vault', out / 'vault', 'analysis', 'create', '--title', 'Disposable native legend acceptance', '--code-name', 'Authored transfer fixture'], env)
+        analysis = run([ROOT / 'build/pedri', '--vault', out / 'vault', 'analysis', 'create', '--title', 'Disposable native legend acceptance', '--code-name', 'Authored transfer fixture'], env)
         assert analysis.returncode == 0, analysis.stderr
         gui_log = (out / 'gui.log').open('w')
         gui = subprocess.Popen([str(ROOT / 'scripts/paraver-evidence.sh'), str(trace), str(timeline), str(histogram)], env=env, stdout=gui_log, stderr=subprocess.STDOUT)
-        state = {'out': str(out), 'env': {k:env[k] for k in ['HOME','TMPDIR','PARAVER_HOME','GDK_BACKEND','PA_VAULT_HOME','PATH','LD_LIBRARY_PATH','DISPLAY']}, 'gui_pid':gui.pid, 'xvfb_pid':xvfb.pid, 'analysis':json.loads(analysis.stdout), 'fixture':'authored, not measured', 'actions':[]}
+        state = {'out': str(out), 'env': {k:env[k] for k in ['HOME','TMPDIR','PARAVER_HOME','GDK_BACKEND','PEDRI_HOME','PATH','LD_LIBRARY_PATH','DISPLAY']}, 'gui_pid':gui.pid, 'xvfb_pid':xvfb.pid, 'analysis':json.loads(analysis.stdout), 'fixture':'authored, not measured', 'actions':[]}
         STATE.write_text(json.dumps(state, indent=2))
         print(STATE, flush=True)
         try:
@@ -82,7 +82,7 @@ def main():
         STATE.write_text(json.dumps(state, indent=2))
         print(json.dumps(state['actions'][-1], indent=2))
     if args.probe:
-        env['PA_VAULT_LEGEND_PROBE_OUTPUT'] = str(out / 'real-wx-kernel-probe.json')
+        env['PEDRI_LEGEND_PROBE_OUTPUT'] = str(out / 'real-wx-kernel-probe.json')
         result = run(['/usr/bin/python3', '-m', 'pytest', '-q', 'tests/test_paraver_legend_capture.py::test_real_scale_generator_exports_authoritative_code_and_gradient_colors'], env)
         (out / 'real-wx-kernel-probe.log').write_text(result.stdout + result.stderr)
         state['probe'] = {'display':env['DISPLAY'], 'exit_code':result.returncode, 'stdout':result.stdout, 'stderr':result.stderr}
@@ -90,13 +90,13 @@ def main():
         print(json.dumps(state['probe'], indent=2))
     if args.verify:
         def cli(*argv):
-            result = run([ROOT / 'build/pa-vault', '--vault', out / 'vault', *argv], env)
+            result = run([ROOT / 'build/pedri', '--vault', out / 'vault', *argv], env)
             assert result.returncode == 0, result.stderr
             return json.loads(result.stdout)
         records = cli('list', '--type', 'evidence')
         (out / 'cli-evidence-list.json').write_text(json.dumps(records, indent=2))
         print(json.dumps(records, indent=2))
-        report = {'fixture':state['fixture'], 'display':env['DISPLAY'], 'home':env['HOME'], 'vault':env['PA_VAULT_HOME'], 'probe':state.get('probe'), 'records':[]}
+        report = {'fixture':state['fixture'], 'display':env['DISPLAY'], 'home':env['HOME'], 'vault':env['PEDRI_HOME'], 'probe':state.get('probe'), 'records':[]}
         for record in records:
             evidence = cli('show', record['id'])
             (out / ('cli-read-' + record['id'] + '.json')).write_text(json.dumps(evidence, indent=2))

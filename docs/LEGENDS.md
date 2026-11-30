@@ -77,7 +77,7 @@ it does not rewrite evidence or historical revisions. Older captures without
 structured legends remain usable and explicitly show that no legend was captured.
 Numerical regeneration does not reconstruct or overwrite the captured palette.
 
-The patched **Run → Save evidence…** path writes `view-N.legend.json` directly
+The patched **Run → Save evidence to PEDRI…** path writes `view-N.legend.json` directly
 from `ScaleImageGenerator::evidenceLegends()` before invoking the vault CLI with
 `--legend`. It reuses native labels and actual color calculations, including
 21 native gradient samples, histogram statistic/control scales, and special

@@ -9,7 +9,7 @@ import tempfile
 import time
 import unittest
 
-BIN = os.environ.get('PA_VAULT_BIN', str(pathlib.Path(__file__).resolve().parents[1] / 'build/pa-vault'))
+BIN = os.environ.get('PEDRI_BIN', str(pathlib.Path(__file__).resolve().parents[1] / 'build/pedri'))
 
 class OpenParaver(unittest.TestCase):
     def setUp(self):
@@ -126,10 +126,16 @@ class OpenParaver(unittest.TestCase):
 
     def test_executable_environment_and_explicit_precedence(self):
         bad=self.make_probe('bad probe','import sys\nsys.exit(29)\n')
-        env=dict(os.environ, PA_VAULT_PARAVER=str(self.probe))
+        env=dict(os.environ)
+        env.pop('PEDRI_PARAVER', None)
+        env['PA_VAULT_PARAVER']=str(self.probe)  # Intentional legacy fallback coverage.
         out=self.cli('open',self.e['id'],env=env)
         self.assertEqual(out['argv'][0],str(self.probe))
+        env['PEDRI_PARAVER']=str(self.probe)
         env['PA_VAULT_PARAVER']=str(bad)
+        out=self.cli('open',self.e['id'],env=env)
+        self.assertEqual(out['argv'][0],str(self.probe))
+        env['PEDRI_PARAVER']=str(bad)
         out=self.launch(env=env)
         self.assertEqual(out['argv'][0],str(self.probe))
 

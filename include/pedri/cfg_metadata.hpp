@@ -4,7 +4,7 @@
 #include <string>
 #include <nlohmann/json.hpp>
 
-namespace pav {
+namespace pedri {
 // Read-time, best-effort metadata. No trace records or database state are read.
 // Configured event filters are not a claim about events actually displayed.
 // Range units are trace units (ns/us/ms), never window display units. Explicit

@@ -1,4 +1,4 @@
-#include <pa_vault/paraver_launcher.hpp>
+#include <pedri/paraver_launcher.hpp>
 #include <cerrno>
 #include <chrono>
 #include <cstring>
@@ -7,7 +7,7 @@
 #include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
-namespace pav {
+namespace pedri {
 namespace fs = std::filesystem;
 struct Reply { pid_t pid; int error; int exit_code; };
 static bool transfer(int fd, void* data, size_t size, bool writing) {

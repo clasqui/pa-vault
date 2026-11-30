@@ -210,8 +210,8 @@ int main(int argc,char **argv) {
                 assert re.fullmatch(r'#[0-9a-f]{6}', entry['color'])
                 assert isinstance(entry['value'], str) and isinstance(entry['label'], str)
         # Optional persistent, real exporter output for integration/debugging.
-        if os.environ.get('PA_VAULT_LEGEND_PROBE_OUTPUT'):
-            output = Path(os.environ['PA_VAULT_LEGEND_PROBE_OUTPUT'])
+        if os.environ.get('PEDRI_LEGEND_PROBE_OUTPUT'):
+            output = Path(os.environ['PEDRI_LEGEND_PROBE_OUTPUT'])
             output.write_text(run.stdout)
             output.with_suffix('.code.legend.csv').write_text(code_csv.read_text())
             output.with_suffix('.gradient.legend.csv').write_text(gradient_csv.read_text())

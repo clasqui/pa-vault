@@ -11,11 +11,11 @@
 #include <iomanip>
 #include <map>
 #include <openssl/evp.h>
-#include <pa_vault/core.hpp>
-#include <pa_vault/paraver_launcher.hpp>
-#include <pa_vault/cfg_metadata.hpp>
-#include <pa_vault/numerical.hpp>
-#include <pa_vault/legend.hpp>
+#include <pedri/core.hpp>
+#include <pedri/paraver_launcher.hpp>
+#include <pedri/cfg_metadata.hpp>
+#include <pedri/numerical.hpp>
+#include <pedri/legend.hpp>
 #include <random>
 #include <signal.h>
 #include <sqlite3.h>
@@ -24,7 +24,7 @@
 #include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
-namespace pav {
+namespace pedri {
 using J = nlohmann::json;
 namespace fs = std::filesystem;
 static std::string uid() {
@@ -637,7 +637,7 @@ static void write_export(const fs::path &root, const fs::path &output,
                          const std::string &text) {
   check_export_target(root, output);
   auto target = fs::canonical(fs::absolute(output).parent_path()) / output.filename();
-  auto temporary = target.parent_path() / (".pa-vault-export-" + uid());
+  auto temporary = target.parent_path() / (".pedri-export-" + uid());
   int fd = ::open(temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
   if (fd < 0)
     throw std::runtime_error("Cannot create temporary export");
@@ -792,10 +792,11 @@ static J run_command(const Args &a, const fs::path &root) {
     auto directory=root / "launches" / uid();
     std::string executable;
     if (a.opt.count("--paraver")) executable=a.need("paraver");
-    else if (const char* env=std::getenv("PA_VAULT_PARAVER")) executable=env;
-    else if (::access(PA_VAULT_PARAVER_LAUNCHER,X_OK)==0 && ::access(PA_VAULT_PARAVER_CUSTOM_BINARY,X_OK)==0)
-      executable=PA_VAULT_PARAVER_LAUNCHER;
-    else executable=PA_VAULT_PARAVER_FALLBACK;
+    else if (const char* env=std::getenv("PEDRI_PARAVER")) executable=env;
+    else if (const char* legacy=std::getenv("PA_VAULT_PARAVER")) executable=legacy;
+    else if (::access(PEDRI_PARAVER_LAUNCHER,X_OK)==0 && ::access(PEDRI_PARAVER_CUSTOM_BINARY,X_OK)==0)
+      executable=PEDRI_PARAVER_LAUNCHER;
+    else executable=PEDRI_PARAVER_FALLBACK;
     if (executable.empty()) throw std::runtime_error("Empty Paraver executable");
     if (executable.find('/') != std::string::npos) executable=fs::absolute(executable).lexically_normal().string();
     std::vector<std::string> argv{executable};
@@ -1440,12 +1441,15 @@ static J run_command(const Args &a, const fs::path &root) {
 }
 J run(const std::vector<std::string> &argv) {
   Args a(argv);
-  fs::path root = fs::absolute(a.val("vault", std::getenv("PA_VAULT_HOME")
-                                                  ? std::getenv("PA_VAULT_HOME")
-                                                  : "pa-vault-data"));
+  const char* home = std::getenv("PEDRI_HOME");
+  if (!home) home = std::getenv("PA_VAULT_HOME");
+  const std::string default_root = home ? home :
+      (!fs::exists("pedri-data") && fs::is_directory("pa-vault-data")
+          ? "pa-vault-data" : "pedri-data");
+  fs::path root = fs::absolute(a.val("vault", default_root));
   auto response = run_command(a, root);
   // Export decorates before serializing its optional output file.
   if (a.pos[0] != "export") decorate_cfg_metadata(root, response);
   return response;
 }
-} // namespace pav
+} // namespace pedri

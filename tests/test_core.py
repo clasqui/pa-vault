@@ -1,5 +1,5 @@
 import json, os, pathlib, subprocess, tempfile, unittest
-BIN = os.environ.get('PA_VAULT_BIN', str(pathlib.Path(__file__).resolve().parents[1]/'build/pa-vault'))
+BIN = os.environ.get('PEDRI_BIN', str(pathlib.Path(__file__).resolve().parents[1]/'build/pedri'))
 class Core(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory(); self.root=pathlib.Path(self.tmp.name); self.v=self.root/'vault'
@@ -322,10 +322,10 @@ class Core(unittest.TestCase):
         self.cli('init'); db=sqlite3.connect(self.v/'vault.sqlite3'); db.execute('PRAGMA user_version=99');db.close()
         self.cli('list',ok=False)
         db=sqlite3.connect(self.v/'vault.sqlite3'); self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0],99);db.close()
-    @unittest.skipUnless(os.environ.get('PA_VAULT_SMOKE_TRACE') and os.environ.get('PA_VAULT_SMOKE_CFG'), 'Set PA_VAULT_SMOKE_TRACE/CFG to exercise real paramedir')
+    @unittest.skipUnless(os.environ.get('PEDRI_SMOKE_TRACE') and os.environ.get('PEDRI_SMOKE_CFG'), 'Set PEDRI_SMOKE_TRACE/CFG to exercise real paramedir')
     def test_real_paramedir_numeric_export(self):
-        e=self.cli('capture','--title','Actual paramedir','--trace',os.environ['PA_VAULT_SMOKE_TRACE'],'--cfg',os.environ['PA_VAULT_SMOKE_CFG'])
-        e=self.cli('regenerate',e['id'],'--paramedir',os.environ.get('PA_VAULT_PARAMEDIR','paramedir'))
+        e=self.cli('capture','--title','Actual paramedir','--trace',os.environ['PEDRI_SMOKE_TRACE'],'--cfg',os.environ['PEDRI_SMOKE_CFG'])
+        e=self.cli('regenerate',e['id'],'--paramedir',os.environ.get('PEDRI_PARAMEDIR','paramedir'))
         v=e['views'][0]; self.assertIn('paraver',v['provenance']['version'].lower())
         self.assertTrue(v['artifacts'])
         tables=[(self.v/f['path']).read_text() for f in v['artifacts'] if f['path'].endswith('data.csv')]
